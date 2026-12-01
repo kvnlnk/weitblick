@@ -26,7 +26,6 @@ final class EngineHarness {
       deviceId: 'test-device',
     );
     engine.states.listen(states.add);
-    engine.records.listen(records.add);
   }
 
   final FakeClock clock;
@@ -41,11 +40,12 @@ final class EngineHarness {
   /// Fires the engine's ticker once (only with `manualTicks`).
   void tick() => _manualTicker.fire();
 
-  /// Every emitted state, in order.
+  /// Every emitted state, in order. States are delivered asynchronously, so
+  /// pump the event queue before reading this.
   final List<EngineState> states = [];
 
-  /// Every finished break, in order.
-  final List<BreakRecord> records = [];
+  /// Every finished break, in order, as stored (synchronously) in [stats].
+  List<BreakRecord> get records => stats.breaks;
 
   /// Current engine state.
   EngineState get state => engine.current;

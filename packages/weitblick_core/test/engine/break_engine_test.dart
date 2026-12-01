@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
+import 'package:weitblick_core/testing.dart';
 import 'package:weitblick_core/weitblick_core.dart';
 
 import 'engine_harness.dart';
@@ -285,13 +288,17 @@ void main() {
       expect(days.map((d) => d.activeScreenTime), [sec(30), sec(90)]);
     });
 
-    test('every finished break is stored', () async {
-      final h = EngineHarness()
+    test('every finished break is stored and emitted on records', () async {
+      final h = EngineHarness();
+      final emitted = <BreakRecord>[];
+      h.engine.records.listen(emitted.add);
+      h
         ..active(min(20) + sec(20))
         ..active(min(20));
       h.engine.skipBreak();
+      await pumpEventQueue();
       expect(h.stats.breaks.map((b) => b.outcome), [BreakOutcome.done, BreakOutcome.skipped]);
-      expect(h.stats.breaks, h.records);
+      expect(emitted, h.stats.breaks);
     });
 
     test('dispose reports the remaining screen time', () {
@@ -475,10 +482,12 @@ void main() {
   });
 
   group('lifecycle', () {
-    test('states report every second of the countdown', () {
+    test('states report every second of the countdown', () async {
       final h = EngineHarness()..active(min(20));
+      await pumpEventQueue();
       h.states.clear();
       h.active(sec(3));
+      await pumpEventQueue();
       expect(h.states.map((s) => s.breakRemaining), [sec(19), sec(18), sec(17)]);
     });
 
@@ -499,4 +508,77 @@ void main() {
       expect(h.state.worked, min(5));
     });
   });
+
+  group('event ordering', () {
+    test('a state listener may call engine commands', () async {
+      final h = EngineHarness();
+      h.engine.states.listen((s) {
+        if (s.phase == EnginePhase.inBreak) h.engine.skipBreak();
+      });
+
+      h.active(min(20));
+      await pumpEventQueue();
+      expect(h.records.single.outcome, BreakOutcome.skipped);
+      expect(h.presenter.calls, ['showBreak(lookAround, 20s)', 'hide']);
+      expect(h.state.phase, EnginePhase.focusing);
+    });
+
+    test('a sample between ticks does not change how the time before it counts', () {
+      final h = EngineHarness()..active(min(2));
+      h.clock.advance(const Duration(milliseconds: 500));
+      h.source.emitState(ActivityState.locked);
+      h.engine.dispose();
+      final total = h.stats.activeTimes.fold(Duration.zero, (sum, a) => sum + a.duration);
+      expect(total, min(2) + const Duration(milliseconds: 500));
+    });
+
+    test('the first sample does not count the time before it', () {
+      final h = EngineHarness();
+      h.clock.advance(const Duration(milliseconds: 500));
+      h.source.emitState(ActivityState.active);
+      expect(h.state.worked, Duration.zero);
+    });
+
+    test('a clock moving backwards does not reduce the time worked', () {
+      final clock = _AdjustableClock(DateTime(2026, 12, 1, 9));
+      final ticker = ManualTicker();
+      final source = FakeActivitySource(clock: clock);
+      unawaited(source.start());
+      final engine = DefaultBreakEngine(
+        source: source,
+        presenter: FakeBreakPresenter(),
+        picker: FakeOwlAnimationPicker(),
+        stats: InMemoryStatsRepository(),
+        settings: const WeitblickSettings(),
+        clock: clock,
+        ticker: ticker,
+        deviceId: 'test-device',
+      );
+      for (var i = 0; i < 10; i++) {
+        source.emitState(ActivityState.active);
+        clock.now_ = clock.now_.add(sec(1));
+        ticker.fire();
+      }
+      expect(engine.current.worked, sec(10));
+
+      clock.now_ = clock.now_.subtract(const Duration(hours: 1));
+      ticker.fire();
+      expect(engine.current.worked, sec(10));
+
+      clock.now_ = clock.now_.add(sec(1));
+      ticker.fire();
+      expect(engine.current.worked, sec(11));
+    });
+  });
+}
+
+/// Clock whose time a test sets directly, also backwards.
+final class _AdjustableClock implements Clock {
+  new(this.now_);
+
+  // ignore: mirrors now() for readability.
+  DateTime now_;
+
+  @override
+  DateTime now() => now_;
 }

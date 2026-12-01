@@ -57,8 +57,10 @@ final class DefaultBreakEngine implements BreakEngine {
   WeitblickSettings _settings;
   final Clock _clock;
 
-  final _states = StreamController<EngineState>.broadcast(sync: true);
-  final _records = StreamController<BreakRecord>.broadcast(sync: true);
+  // Delivered asynchronously, so listeners may call engine commands without
+  // re-entering a transition that is still in progress.
+  final _states = StreamController<EngineState>.broadcast();
+  final _records = StreamController<BreakRecord>.broadcast();
   final List<StreamSubscription<Object?>> _subscriptions = [];
   late final TickerSubscription _tick;
 
@@ -81,6 +83,9 @@ final class DefaultBreakEngine implements BreakEngine {
   Stream<BreakRecord> get records => _records.stream;
 
   void _onSample(ActivitySample sample) {
+    // Settle the time since the last step with the previous sample, then let
+    // the new sample drive the transitions from now on.
+    _step();
     _lastSample = sample;
     _step();
   }
@@ -120,6 +125,7 @@ final class DefaultBreakEngine implements BreakEngine {
 
     // The second that just passed counts if the user was present when it began.
     if (_state.phase == EnginePhase.focusing &&
+        dt > Duration.zero &&
         dt <= maxTickGap &&
         _isPresent(from) &&
         !_settings.isQuiet(from)) {
