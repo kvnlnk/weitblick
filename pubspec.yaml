@@ -9,6 +9,7 @@ workspace:
   - apps/desktop
   - packages/weitblick_core
   - packages/weitblick_ui
+  - packages/weitblick_ui/example
   - packages/weitblick_desktop_platform
 
 dev_dependencies:
@@ -28,6 +29,10 @@ melos:
     format:check:
       description: Check formatting without changing files (CI).
       run: dart format --output=none --set-exit-if-changed .
+
+    gen:
+      description: Regenerate packages/weitblick_ui/lib/src/tokens.g.dart from design/tokens.json.
+      run: dart run tool/gen_tokens.dart
 
     test:
       description: Run all tests (pure Dart and Flutter).
