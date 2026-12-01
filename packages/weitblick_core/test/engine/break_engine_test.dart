@@ -565,6 +565,14 @@ void main() {
       ticker.fire();
       expect(engine.current.worked, sec(10));
 
+      // The last sample is now dated in the future and proves nothing.
+      for (var i = 0; i < 20; i++) {
+        clock.now_ = clock.now_.add(sec(1));
+        ticker.fire();
+      }
+      expect(engine.current.worked, sec(10));
+
+      source.emitState(ActivityState.active);
       clock.now_ = clock.now_.add(sec(1));
       ticker.fire();
       expect(engine.current.worked, sec(11));

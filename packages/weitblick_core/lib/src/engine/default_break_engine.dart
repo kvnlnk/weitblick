@@ -198,8 +198,11 @@ final class DefaultBreakEngine implements BreakEngine {
   bool _isPresent(DateTime now) {
     final sample = _lastSample;
     if (sample == null) return false;
+    final age = now.difference(sample.at);
+    // A sample dated after now (clock moved backwards) proves nothing.
     return sample.state != ActivityState.locked &&
-        now.difference(sample.at) < maxSampleAge &&
+        !age.isNegative &&
+        age < maxSampleAge &&
         _idleAt(now)! < _settings.restThreshold;
   }
 
