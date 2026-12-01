@@ -74,10 +74,33 @@ void main() {
     expect(steps, const [Duration(seconds: 5), Duration(seconds: 10), Duration(seconds: 12)]);
   });
 
-  test('rejects negative advance and non-positive periods', () {
+  test('rejects negative advance, non-positive periods and steps', () {
     final clock = FakeClock();
     expect(() => clock.advance(const Duration(seconds: -1)), throwsArgumentError);
     expect(() => clock.periodic(Duration.zero, () {}), throwsArgumentError);
+    expect(
+      () => clock.advanceInSteps(const Duration(seconds: 5), Duration.zero),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects advance from inside a tick callback and stays usable', () {
+    final clock = FakeClock();
+    final start = clock.now();
+    Object? error;
+    final sub = clock.periodic(const Duration(seconds: 1), () {
+      try {
+        clock.advance(const Duration(seconds: 1));
+      } on Object catch (e) {
+        error = e;
+      }
+    });
+    clock.advance(const Duration(seconds: 1));
+    sub.cancel();
+    expect(error, isA<StateError>());
+    expect(clock.now(), start.add(const Duration(seconds: 1)));
+    clock.advance(const Duration(seconds: 1));
+    expect(clock.now(), start.add(const Duration(seconds: 2)));
   });
 }
 

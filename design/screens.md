@@ -1,6 +1,6 @@
 # Screens
 
-Beschreibung der Mockups, nach denen gebaut wird. Farben und Größen als Token-Namen aus `tokens.json`. Alle Texte sind Vorschläge im Ton des Brand Books.
+Beschreibung der Mockups, nach denen gebaut wird. Eulen-Größen sind Vielfache von 20 px, weil `OwlSprite` aus dem 20x20-Sprite-Sheet zeichnet. Farben und Größen als Token-Namen aus `tokens.json`. Alle Texte sind Vorschläge im Ton des Brand Books.
 
 ## Desktop
 
@@ -16,7 +16,7 @@ Beschreibung der Mockups, nach denen gebaut wird. Farben und Größen als Token-
 
 Öffnet direkt über dem Tray-Icon. Karte `surface-raised`, Rand `line`, `radius-lg`, Padding `space-4`, Abstände `space-4`.
 
-1. Kopf: Eule 48 px (Frame "focus") | "Weitblick" (`heading`) mit Unterzeile "Du bist im Fokus" (`body-sm`, `ink-muted`) | Chip "Fokus" (`label`, `pine-soft` Grund, `pine` Text, `radius-full`).
+1. Kopf: Eule 40 px (Frame "focus") | "Weitblick" (`heading`) mit Unterzeile "Du bist im Fokus" (`body-sm`, `ink-muted`) | Chip "Fokus" (`label`, `pine-soft` Grund, `pine` Text, `radius-full`).
 2. Fortschritt: Feld `surface`, `radius-md`. Ring 112 px, Strich 10 px, `pine` auf `pine-soft`, Restzeit in der Mitte (`timer-sm`, "07:36"). Daneben "bis zur nächsten Pause" (`body`, fett) und "um 14:20 Uhr schaust du 20 Sekunden in die Ferne." (`body-sm`, `ink-muted`).
 3. Buttons untereinander, 44 px hoch, `radius-md`: "Pause jetzt starten" (primär, `pine`/`on-pine`), "Für 1 Stunde pausieren" (sekundär, Rand `line`).
 4. Zwei Kacheln: Zahl in `mono` 22 px + Beschriftung `label` `ink-muted`: "14 Pausen heute", "4:52 h Bildschirmzeit".
@@ -28,7 +28,7 @@ Zustände: pausiert (Ring leer, Text "Pausiert bis 15:12", Button "Fortsetzen"),
 
 Erscheint unten rechts über der Taskleiste, 400 px breit, immer im Vordergrund, **nimmt nie den Tastaturfokus**. Karte `surface-raised`, Rand `line`, `radius-lg`, Schatten weich, Padding `space-4`.
 
-- Laufend: links Feld 96x96 px in `horizon-soft`, `radius-md`, darin die Eule 88 px mit zufällig gewählter Animation (Regel in `mascot/weitblick-owl-animations.json`). Rechts "Zeit für Weitblick" (`heading`) und "Schau 20 Sekunden auf etwas, das mindestens 6 Meter weg ist." (`body-sm`, `ink-muted`). Darunter Fortschrittsbalken 8 px, `horizon` auf `horizon-soft`, rechts daneben Restzeit "0:14" (`mono` 16 px). Unten rechts Buttons "Überspringen" (Text-Button, `ink-muted`) und "In 5 Min. erinnern" (Rand).
+- Laufend: links Feld 96x96 px in `horizon-soft`, `radius-md`, darin die Eule 80 px mit zufällig gewählter Animation (Regel in `mascot/weitblick-owl-animations.json`). Rechts "Zeit für Weitblick" (`heading`) und "Schau 20 Sekunden auf etwas, das mindestens 6 Meter weg ist." (`body-sm`, `ink-muted`). Darunter Fortschrittsbalken 8 px, `horizon` auf `horizon-soft`, rechts daneben Restzeit "0:14" (`mono` 16 px). Unten rechts Buttons "Überspringen" (Text-Button, `ink-muted`) und "In 5 Min. erinnern" (Rand).
 - Fertig: Feld in `pine-soft`, Animation "celebrate", Titel "Gut gemacht", Text "Weiter geht's in 20 Minuten." Schließt sich nach 4 Sekunden selbst.
 - Erscheint mit kurzem Einblenden von unten (200 ms), bei "Bewegung reduzieren" ohne Bewegung.
 
@@ -43,7 +43,7 @@ Abschnitte: Rhythmus (Arbeitsintervall 15 bis 60 min, Standard 20; Pausenlänge 
 Grund `surface`, Padding `space-6`/`space-4`.
 
 1. Kopf: "Weitblick" (`title`, Display-Schrift) | Chip "Fokus".
-2. Ring 200 px, Strich 14 px, `pine` auf `pine-soft`, Eule 96 px (Frame "focus") in der Mitte. Darunter "07:36" (`timer-sm`) und "bis zur nächsten Pause" (`body-sm`, `ink-muted`).
+2. Ring 200 px, Strich 14 px, `pine` auf `pine-soft`, Eule 100 px (Frame "focus") in der Mitte. Darunter "07:36" (`timer-sm`) und "bis zur nächsten Pause" (`body-sm`, `ink-muted`).
 3. Geräte-Karte: Standard (nicht gekoppelt): Handy-Icon, "Zählt auf diesem Handy", Unterzeile "Optional: PC koppeln für gemeinsame Zeit", Link "Koppeln". Gekoppelt: Monitor-Icon, "Mit deinem PC verbunden", "Bildschirmzeit von PC und Handy zusammen", Punkt in `pine`.
 4. Drei Kacheln: "14 Pausen", "2 übersprungen", "4:52 Std. Schirm".
 5. Karte "Pausen, letzte 7 Tage": 7 Balken, heute in `pine`, Rest `pine-soft`, Wochentagskürzel darunter.

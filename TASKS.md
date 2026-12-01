@@ -24,8 +24,8 @@ Die Tasks werden **nacheinander** gebaut, ein Branch und ein PR pro Schritt. Kev
 | A4 | T04 Desktop-Leerlauf | **nur Linux** (GNOME, KDE, X11, logind); Windows in Phase B |
 | A5 | T02 UI-Grundlagen | |
 | A6 | T03 Eule | |
-| A7 | T07 Desktop-App | **nur Linux**; Wayland siehe Hinweis unten |
-| A8 | T10 Release | nur AppImage/.deb |
+| A7 | T07 Desktop-App | **nur Linux**: Screenshots nur Linux, Fokus-Check nur GNOME und KDE; Windows-Screenshots und -Fokus-Check in Phase B. Wayland siehe Hinweis unten |
+| A8 | T10 Release | nur Linux: Workflow baut AppImage (optional `.deb`) bei Tag `v*`; Abnahme: Test-Tag erzeugt ein Release mit AppImage, AppImage startet auf Ubuntu 24.04. Windows/Android-Artefakte in Phase B/C |
 
 **Phase B: Windows.** T04-Windows-Backend, T07 für Windows (`flutter create --platforms=windows`), T10 Installer.
 

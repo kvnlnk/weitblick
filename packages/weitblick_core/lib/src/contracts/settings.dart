@@ -65,7 +65,8 @@ final class TimeWindow {
   /// End (exclusive).
   final DayTime end;
 
-  /// Weekdays the window starts on (1 = Monday … 7 = Sunday).
+  /// Weekdays the window starts on (1 = Monday … 7 = Sunday). Must not be
+  /// mutated after construction.
   final Set<int> weekdays;
 
   /// All seven weekdays.
@@ -117,6 +118,9 @@ enum ThemePreference {
 }
 
 /// All Weitblick settings. Immutable; change them via [copyWith].
+///
+/// The constructors stay `const`, so the lists and sets passed in are stored
+/// as given. Callers must not mutate them afterwards; build new ones instead.
 @immutable
 final class WeitblickSettings {
   /// Creates settings. Without arguments: the defaults.

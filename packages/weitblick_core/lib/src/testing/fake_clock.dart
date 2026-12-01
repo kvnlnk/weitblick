@@ -10,6 +10,7 @@ final class FakeClock implements Clock, Ticker {
   new([DateTime? start]) : _now = start ?? DateTime(2026, 12, 1, 9);
 
   DateTime _now;
+  bool _advancing = false;
   final List<_FakeSubscription> _subscriptions = [];
   int _nextId = 0;
 
@@ -36,24 +37,38 @@ final class FakeClock implements Clock, Ticker {
   }
 
   /// Moves time forward by [by] and fires all due callbacks.
+  ///
+  /// Must not be called from inside a tick callback; that would let time run
+  /// backwards once the outer call finishes.
   void advance(Duration by) {
     if (by < Duration.zero) {
       throw ArgumentError.value(by, 'by', 'must not be negative');
     }
-    final target = _now.add(by);
-    while (true) {
-      final due = _nextDue(target);
-      if (due == null) break;
-      _now = due.nextFire;
-      due.nextFire = due.nextFire.add(due.period);
-      due.onTick();
+    if (_advancing) {
+      throw StateError('advance() must not be called from a tick callback');
     }
-    _now = target;
+    _advancing = true;
+    try {
+      final target = _now.add(by);
+      while (true) {
+        final due = _nextDue(target);
+        if (due == null) break;
+        _now = due.nextFire;
+        due.nextFire = due.nextFire.add(due.period);
+        due.onTick();
+      }
+      _now = target;
+    } finally {
+      _advancing = false;
+    }
   }
 
   /// Advances in steps of [step] until [total] is reached and calls [onStep]
   /// after each step, e.g. to emit activity samples in between.
   void advanceInSteps(Duration total, Duration step, [void Function()? onStep]) {
+    if (step <= Duration.zero) {
+      throw ArgumentError.value(step, 'step', 'must be positive');
+    }
     var remaining = total;
     while (remaining > Duration.zero) {
       final next = remaining < step ? remaining : step;

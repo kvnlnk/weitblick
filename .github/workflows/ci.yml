@@ -40,6 +40,8 @@ jobs:
 
       - name: Test
         run: melos run test
+        env:
+          TZ: Europe/Berlin
 
       - name: Build Linux (smoke test)
         working-directory: apps/desktop

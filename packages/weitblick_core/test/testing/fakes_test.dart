@@ -61,11 +61,16 @@ void main() {
     });
 
     test('range across a DST change yields one entry per calendar day', () async {
-      final days = await InMemoryStatsRepository().range(
-        DateTime(2026, 3, 28),
-        DateTime(2026, 3, 30),
-      );
-      expect(days.map((d) => d.day.day), [28, 29, 30]);
+      // Only meaningful in a time zone with DST on 2026-03-29 (CI runs with
+      // TZ=Europe/Berlin).
+      final from = DateTime(2026, 3, 28);
+      final to = DateTime(2026, 3, 30);
+      if (from.timeZoneOffset == to.timeZoneOffset) {
+        markTestSkipped('local time zone has no DST change on 2026-03-29');
+        return;
+      }
+      final days = await InMemoryStatsRepository().range(from, to);
+      expect(days.map((d) => d.day), [from, DateTime(2026, 3, 29), to]);
     });
   });
 

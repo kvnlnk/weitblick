@@ -12,6 +12,6 @@ A 16x16 pixel owl in the Weitblick colors (`ink` outline, `pine` body, `pine-sof
 
 Selection: weighted random on every break (lookAround 24; hop, flap, wink, lookout 19 each; headTurn 2), never the same animation twice in a row. `celebrate` only plays after a completed break.
 
-Rules: scale only by integer multiples (16, 32, 48, 64 px …) and always with `image-rendering: pixelated` (Flutter: `FilterQuality.none`), otherwise the pixels blur. The outline is `ink`; the owl still reads well on the dark theme because body and belly are light enough. Do not recolor, rotate or add gradients.
+Rules: scale only by integer multiples (static 16x16 SVGs: 16, 32, 48 … px; 20x20 sprite frames, which the app uses for every owl it draws: 20, 40, 80, 160 … px) and always with `image-rendering: pixelated` (Flutter: `FilterQuality.none`), otherwise the pixels blur. The outline is `ink`; the owl still reads well on the dark theme because body and belly are light enough. Do not recolor, rotate or add gradients.
 
 The animation and frame names (`lookAround`, `celebrate`, `focus`, …) are code identifiers. Text shown to users never contains them; it comes from the ARB files.
