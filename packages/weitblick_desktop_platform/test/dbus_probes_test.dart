@@ -94,6 +94,27 @@ void main() {
       expect(await probe.idleTime(), const Duration(seconds: 125));
     });
 
+    test('reads milliseconds on KDE Plasma, which deviates from the specification', () async {
+      await provide(
+        'org.freedesktop.ScreenSaver',
+        _FakeObject(
+          '/org/freedesktop/ScreenSaver',
+          interface: 'org.freedesktop.ScreenSaver',
+          method: 'GetSessionIdleTime',
+          reply: const DBusUint32(5250),
+        ),
+      );
+      final probe = ScreenSaverIdleProbe(client, replyInMilliseconds: true);
+      expect(await probe.idleTime(), const Duration(seconds: 5, milliseconds: 250));
+    });
+
+    test('KDE sessions are detected from XDG_CURRENT_DESKTOP', () {
+      expect(ScreenSaverIdleProbe.isKdeSession({'XDG_CURRENT_DESKTOP': 'KDE'}), isTrue);
+      expect(ScreenSaverIdleProbe.isKdeSession({'XDG_CURRENT_DESKTOP': 'X-Generic:KDE'}), isTrue);
+      expect(ScreenSaverIdleProbe.isKdeSession({'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME'}), isFalse);
+      expect(ScreenSaverIdleProbe.isKdeSession({}), isFalse);
+    });
+
     test('is unavailable when the method is not supported (GNOME)', () async {
       await provide(
         'org.freedesktop.ScreenSaver',

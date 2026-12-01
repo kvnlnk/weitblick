@@ -197,18 +197,42 @@ void main() {
   });
 
   group('misbehaving backends', () {
-    test('a hanging backend does not pile up polls', () async {
+    test('a hanging backend times out after one poll and the next one is used', () async {
+      final hanging = _HangingProbe();
+      final lock = FakeLockProbe();
+      final s = source(
+        idle: [hanging, FakeIdleProbe('x11', const Duration(seconds: 9))],
+        lock: lock,
+      );
+      unawaited(s.start());
+      await pumpEventQueue();
+      expect(samples, isEmpty);
+
+      await advance(const Duration(seconds: 5));
+      expect(samples.single.idleFor, const Duration(seconds: 9));
+      expect(s.diagnostics().idleBackend, 'x11');
+
+      lock.locked = true;
+      await advance(const Duration(seconds: 5));
+      expect(samples.last.state, ActivityState.locked);
+      expect(hanging.calls, 1);
+    });
+
+    test('a measurement from before stop() is discarded after a restart', () async {
       final hanging = _HangingProbe();
       final s = source(idle: [hanging]);
       unawaited(s.start());
-      await advance(const Duration(seconds: 30));
-      expect(hanging.calls, 1);
-
-      hanging.answer(const Duration(seconds: 3));
       await pumpEventQueue();
-      expect(samples.single.idleFor, const Duration(seconds: 3));
-      await advance(const Duration(seconds: 5));
-      expect(hanging.calls, 2);
+      await s.stop();
+
+      hanging.next = const Duration(seconds: 2);
+      unawaited(s.start());
+      await pumpEventQueue();
+      expect(samples.single.idleFor, const Duration(seconds: 2));
+
+      hanging.answer(const Duration(minutes: 30));
+      await pumpEventQueue();
+      expect(samples, hasLength(1));
     });
 
     test('a backend that throws counts as unavailable', () async {
@@ -226,20 +250,24 @@ void main() {
   });
 }
 
+/// Never answers its first call (until [answer]); later calls return [next]
+/// at once, or hang as well if [next] is null.
 final class _HangingProbe implements IdleProbe {
   int calls = 0;
-  Completer<Duration?> _pending = Completer();
+  Duration? next;
+  final _first = Completer<Duration?>();
 
   @override
   String get name => 'hanging';
 
-  void answer(Duration d) => _pending.complete(d);
+  void answer(Duration d) => _first.complete(d);
 
   @override
   Future<Duration?> idleTime() {
     calls++;
-    if (_pending.isCompleted) _pending = Completer()..complete(Duration.zero);
-    return _pending.future;
+    if (calls == 1) return _first.future;
+    final n = next;
+    return n == null ? Completer<Duration?>().future : Future.value(n);
   }
 }
 

@@ -29,10 +29,19 @@ final class MutterIdleProbe implements IdleProbe {
 ///
 /// GNOME answers this method with `NotSupported`, which makes the probe unavailable.
 final class ScreenSaverIdleProbe implements IdleProbe {
-  /// Creates the probe on the session bus.
-  new(this._client);
+  /// Creates the probe on the session bus. The specification defines the reply
+  /// in seconds, but KDE Plasma returns milliseconds: pass [replyInMilliseconds]
+  /// there (see [isKdeSession]).
+  new(this._client, {this.replyInMilliseconds = false});
 
   final DBusClient _client;
+
+  /// Whether the reply is read as milliseconds instead of seconds.
+  final bool replyInMilliseconds;
+
+  /// Whether [env] describes a KDE Plasma session.
+  static bool isKdeSession(Map<String, String> env) =>
+      (env['XDG_CURRENT_DESKTOP'] ?? '').split(':').contains('KDE');
 
   @override
   String get name => 'freedesktop-screensaver';
@@ -47,8 +56,9 @@ final class ScreenSaverIdleProbe implements IdleProbe {
       method: 'GetSessionIdleTime',
       signature: 'u',
     );
-    // The specification defines the value in seconds.
-    return reply == null ? null : Duration(seconds: reply.asUint32());
+    if (reply == null) return null;
+    final value = reply.asUint32();
+    return replyInMilliseconds ? Duration(milliseconds: value) : Duration(seconds: value);
   }
 }
 

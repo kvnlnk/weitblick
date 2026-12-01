@@ -39,16 +39,17 @@ final class LinuxActivitySource implements ActivitySource {
     final env = environment ?? Platform.environment;
     final session = DBusClient.session();
     final system = DBusClient.system();
+    final x11 = isX11Session(env) ? X11IdleProbe() : null;
     return LinuxActivitySource(
       idleProbes: [
         MutterIdleProbe(session),
-        ScreenSaverIdleProbe(session),
-        if (isX11Session(env)) X11IdleProbe(),
+        ScreenSaverIdleProbe(session, replyInMilliseconds: ScreenSaverIdleProbe.isKdeSession(env)),
+        ?x11,
       ],
       lockProbe: LogindLockProbe(system),
       clock: const SystemClock(),
       ticker: const TimerTicker(),
-    ).._clients = [session, system];
+    ).._closers = [session.close, system.close, if (x11 != null) () async => x11.close()];
   }
 
   /// Whether [env] describes an X11 session (not Wayland), where X11 idle
@@ -60,13 +61,14 @@ final class LinuxActivitySource implements ActivitySource {
   /// Time between two polls.
   final Duration pollInterval;
 
-  List<DBusClient> _clients = const [];
+  List<Future<void> Function()> _closers = const [];
 
-  /// Stops polling and closes the D-Bus connections of [LinuxActivitySource.forSession].
+  /// Stops polling and closes the D-Bus and X11 connections of
+  /// [LinuxActivitySource.forSession].
   Future<void> close() async {
     await stop();
-    for (final c in _clients) {
-      await c.close();
+    for (final close in _closers) {
+      await close();
     }
   }
 
@@ -78,7 +80,9 @@ final class LinuxActivitySource implements ActivitySource {
   TickerSubscription? _poll;
   IdleProbe? _idleProbe;
   bool _lockAvailable = false;
-  bool _measuring = false;
+  int _generation = 0;
+  int? _measuringGeneration;
+  final Set<Completer<Object?>> _pendingQueries = {};
 
   /// The backends in use; meaningful after the first sample.
   ActivityDiagnostics diagnostics() => ActivityDiagnostics(
@@ -92,68 +96,87 @@ final class LinuxActivitySource implements ActivitySource {
   @override
   Future<void> start() async {
     if (_poll != null) return;
-    _poll = _ticker.periodic(pollInterval, () => unawaited(_measure()));
-    await _measure();
+    final generation = ++_generation;
+    _poll = _ticker.periodic(pollInterval, _onTick);
+    await _measure(generation);
   }
 
   @override
   Future<void> stop() async {
     _poll?.cancel();
     _poll = null;
+    _generation++;
   }
 
-  /// Skips a poll while the previous one still waits for a slow backend.
-  Future<void> _measure() async {
-    if (_measuring) return;
-    _measuring = true;
-    try {
-      await _measureNow();
-    } finally {
-      _measuring = false;
+  /// A measurement still waiting at the next tick has waited one full poll
+  /// interval: its pending backend queries count as unavailable.
+  void _onTick() {
+    if (_measuringGeneration == _generation) {
+      _timeOutPendingQueries();
+    } else {
+      unawaited(_measure(_generation));
     }
   }
 
-  Future<void> _measureNow() async {
+  Future<void> _measure(int generation) async {
+    _measuringGeneration = generation;
+    try {
+      await _measureNow(generation);
+    } finally {
+      if (_measuringGeneration == generation) _measuringGeneration = null;
+    }
+  }
+
+  Future<void> _measureNow(int generation) async {
     final lockAnswer = await _ask(_lockProbe.isLocked);
+    final (probe, idle) = await _idleTime();
+    // A measurement started before stop() must not touch the restarted run.
+    if (generation != _generation) return;
     _lockAvailable = lockAnswer != null;
-    final locked = lockAnswer ?? false;
-    final idle = await _idleTime() ?? Duration.zero;
-    if (_poll == null) return;
+    _idleProbe = probe;
     _samples.add(
       ActivitySample(
-        state: locked ? ActivityState.locked : ActivityState.active,
-        idleFor: idle,
+        state: (lockAnswer ?? false) ? ActivityState.locked : ActivityState.active,
+        idleFor: idle ?? Duration.zero,
         at: _clock.now(),
       ),
     );
   }
 
-  /// Asks the current idle backend; if it fails, picks the first one in order
-  /// that answers.
-  Future<Duration?> _idleTime() async {
+  /// Asks the current idle backend; if it fails, the first one in order that
+  /// answers. Returns the answering probe (or null) and its idle time.
+  Future<(IdleProbe?, Duration?)> _idleTime() async {
     final current = _idleProbe;
     if (current != null) {
       final idle = await _ask(current.idleTime);
-      if (idle != null) return idle;
-      _idleProbe = null;
+      if (idle != null) return (current, idle);
     }
     for (final probe in _idleProbes) {
       if (identical(probe, current)) continue;
       final idle = await _ask(probe.idleTime);
-      if (idle != null) {
-        _idleProbe = probe;
-        return idle;
-      }
+      if (idle != null) return (probe, idle);
     }
-    return null;
+    return (null, null);
   }
 
-  /// A backend that throws counts as unavailable.
-  static Future<T?> _ask<T>(Future<T?> Function() query) async {
-    try {
-      return await query();
-    } on Object {
-      return null;
+  /// Runs a backend query; throwing or timing out counts as unavailable.
+  Future<T?> _ask<T>(Future<T?> Function() query) {
+    final completer = Completer<T?>();
+    _pendingQueries.add(completer);
+    unawaited(() async {
+      try {
+        final value = await query();
+        if (!completer.isCompleted) completer.complete(value);
+      } on Object {
+        if (!completer.isCompleted) completer.complete(null);
+      }
+    }());
+    return completer.future.whenComplete(() => _pendingQueries.remove(completer));
+  }
+
+  void _timeOutPendingQueries() {
+    for (final c in List.of(_pendingQueries)) {
+      if (!c.isCompleted) c.complete(null);
     }
   }
 }
