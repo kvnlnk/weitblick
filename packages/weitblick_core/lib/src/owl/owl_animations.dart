@@ -244,8 +244,9 @@ final class OwlAnimationSet {
   static OwlFrameStep _step(Map<String, Object?> json, int frameCount, String where) {
     final frame = _int(json['frame'], '$where.frame');
     final ms = _int(json['ms'], '$where.ms');
-    if (frame < 0 || frame >= frameCount)
+    if (frame < 0 || frame >= frameCount) {
       throw FormatException('$where: frame $frame out of range');
+    }
     if (ms <= 0) throw FormatException('$where: ms must be positive');
     return OwlFrameStep(frame, Duration(milliseconds: ms));
   }
