@@ -23,13 +23,14 @@ final class ActivityDiagnostics {
 /// [ActivitySource] for Linux desktops, polling idle and lock probes.
 final class LinuxActivitySource implements ActivitySource {
   /// Creates the source. [_idleProbes] are tried in order; the first one that
-  /// answers is used.
+  /// answers is used. `closers` release the probes' connections on [close].
   new({
     required this._idleProbes,
     required this._lockProbe,
     required this._clock,
     required this._ticker,
     this.pollInterval = const Duration(seconds: 5),
+    this._closers = const [],
   });
 
   /// The source for the running Linux session: GNOME Mutter, then the
@@ -49,7 +50,8 @@ final class LinuxActivitySource implements ActivitySource {
       lockProbe: LogindLockProbe(system),
       clock: const SystemClock(),
       ticker: const TimerTicker(),
-    ).._closers = [session.close, system.close, if (x11 != null) () async => x11.close()];
+      closers: [session.close, system.close, if (x11 != null) () async => x11.close()],
+    );
   }
 
   /// Whether [env] describes an X11 session (not Wayland), where X11 idle
@@ -61,15 +63,27 @@ final class LinuxActivitySource implements ActivitySource {
   /// Time between two polls.
   final Duration pollInterval;
 
-  List<Future<void> Function()> _closers = const [];
+  final List<Future<void> Function()> _closers;
+  bool _closed = false;
 
-  /// Stops polling and closes the D-Bus and X11 connections of
-  /// [LinuxActivitySource.forSession].
+  /// Stops polling for good, completes [samples] and closes the D-Bus and X11
+  /// connections of [LinuxActivitySource.forSession]. Every closer runs even if
+  /// an earlier one throws; the first error is rethrown afterwards. Calling it
+  /// again does nothing.
   Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
     await stop();
+    (Object, StackTrace)? failure;
     for (final close in _closers) {
-      await close();
+      try {
+        await close();
+      } on Object catch (e, st) {
+        failure ??= (e, st);
+      }
     }
+    await _samples.close();
+    if (failure case (final e, final st)) Error.throwWithStackTrace(e, st);
   }
 
   final List<IdleProbe> _idleProbes;
@@ -84,6 +98,10 @@ final class LinuxActivitySource implements ActivitySource {
   int? _measuringGeneration;
   final Set<Completer<Object?>> _pendingQueries = {};
 
+  /// Backends whose last query has not returned yet; they are not asked again
+  /// until it does, so a hanging backend never piles up requests.
+  final Set<Object> _busy = {};
+
   /// The backends in use; meaningful after the first sample.
   ActivityDiagnostics diagnostics() => ActivityDiagnostics(
     idleBackend: _idleProbe?.name,
@@ -95,6 +113,7 @@ final class LinuxActivitySource implements ActivitySource {
 
   @override
   Future<void> start() async {
+    if (_closed) throw StateError('LinuxActivitySource is closed');
     if (_poll != null) return;
     final generation = ++_generation;
     _poll = _ticker.periodic(pollInterval, _onTick);
@@ -106,6 +125,8 @@ final class LinuxActivitySource implements ActivitySource {
     _poll?.cancel();
     _poll = null;
     _generation++;
+    // Release a measurement that still waits, so it ends without new queries.
+    _timeOutPendingQueries();
   }
 
   /// A measurement still waiting at the next tick has waited one full poll
@@ -128,10 +149,11 @@ final class LinuxActivitySource implements ActivitySource {
   }
 
   Future<void> _measureNow(int generation) async {
-    final (probe, idle) = await _idleTime();
+    final (probe, idle) = await _idleTime(generation);
+    // A measurement started before stop() must neither query nor touch the restarted run.
+    if (generation != _generation) return;
     // Read the lock after a possibly slow idle query, so it matches the sample time.
-    final lockAnswer = await _ask(_lockProbe.isLocked);
-    // A measurement started before stop() must not touch the restarted run.
+    final lockAnswer = await _ask(_lockProbe, _lockProbe.isLocked);
     if (generation != _generation) return;
     _lockAvailable = lockAnswer != null;
     _idleProbe = probe;
@@ -146,22 +168,25 @@ final class LinuxActivitySource implements ActivitySource {
 
   /// Asks the current idle backend; if it fails, the first one in order that
   /// answers. Returns the answering probe (or null) and its idle time.
-  Future<(IdleProbe?, Duration?)> _idleTime() async {
+  Future<(IdleProbe?, Duration?)> _idleTime(int generation) async {
     final current = _idleProbe;
     if (current != null) {
-      final idle = await _ask(current.idleTime);
+      final idle = await _ask(current, current.idleTime);
       if (idle != null) return (current, idle);
     }
     for (final probe in _idleProbes) {
       if (identical(probe, current)) continue;
-      final idle = await _ask(probe.idleTime);
+      if (generation != _generation) break;
+      final idle = await _ask(probe, probe.idleTime);
       if (idle != null) return (probe, idle);
     }
     return (null, null);
   }
 
-  /// Runs a backend query; throwing or timing out counts as unavailable.
-  Future<T?> _ask<T>(Future<T?> Function() query) {
+  /// Runs a query of [backend]; throwing, timing out or a still unanswered
+  /// earlier query counts as unavailable.
+  Future<T?> _ask<T>(Object backend, Future<T?> Function() query) {
+    if (!_busy.add(backend)) return Future.value();
     final completer = Completer<T?>();
     _pendingQueries.add(completer);
     unawaited(() async {
@@ -170,6 +195,8 @@ final class LinuxActivitySource implements ActivitySource {
         if (!completer.isCompleted) completer.complete(value);
       } on Object {
         if (!completer.isCompleted) completer.complete(null);
+      } finally {
+        _busy.remove(backend);
       }
     }());
     return completer.future.whenComplete(() => _pendingQueries.remove(completer));

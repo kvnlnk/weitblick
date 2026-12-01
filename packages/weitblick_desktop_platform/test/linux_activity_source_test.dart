@@ -173,6 +173,38 @@ void main() {
     });
   });
 
+  group('close', () {
+    test('runs every closer even if one throws, then rethrows', () async {
+      final closed = <String>[];
+      final s = LinuxActivitySource(
+        idleProbes: [FakeIdleProbe('mutter', Duration.zero)],
+        lockProbe: FakeLockProbe(),
+        clock: clock,
+        ticker: clock,
+        closers: [
+          () async => closed.add('session'),
+          () async => throw StateError('bus broken'),
+          () async => closed.add('x11'),
+        ],
+      );
+      await expectLater(s.close(), throwsStateError);
+      expect(closed, ['session', 'x11']);
+    });
+
+    test('completes the sample stream, is idempotent and forbids a restart', () async {
+      final s = source();
+      var done = false;
+      s.samples.listen(null, onDone: () => done = true);
+      await s.start();
+      await s.close();
+      await s.close();
+      await pumpEventQueue();
+      expect(done, isTrue);
+      expect(clock.activeTickers, 0);
+      expect(s.start, throwsStateError);
+    });
+  });
+
   group('X11 fallback', () {
     test('is only used in real X11 sessions, never under Wayland', () {
       expect(
@@ -231,12 +263,11 @@ void main() {
 
     test('a measurement from before stop() is discarded after a restart', () async {
       final hanging = _HangingProbe();
-      final s = source(idle: [hanging]);
+      final s = source(idle: [hanging, FakeIdleProbe('x11', const Duration(seconds: 2))]);
       unawaited(s.start());
       await pumpEventQueue();
       await s.stop();
 
-      hanging.next = const Duration(seconds: 2);
       unawaited(s.start());
       await pumpEventQueue();
       expect(samples.single.idleFor, const Duration(seconds: 2));
@@ -244,6 +275,38 @@ void main() {
       hanging.answer(const Duration(minutes: 30));
       await pumpEventQueue();
       expect(samples, hasLength(1));
+    });
+
+    test('stop() releases a waiting measurement without further queries', () async {
+      final lock = _CountingLockProbe();
+      final s = source(idle: [_HangingProbe()], lock: lock);
+      var started = false;
+      unawaited(s.start().then((_) => started = true));
+      await pumpEventQueue();
+
+      await s.stop();
+      await pumpEventQueue();
+      expect(started, isTrue);
+      expect(lock.calls, 0);
+      expect(samples, isEmpty);
+    });
+
+    test('a backend is not asked again while its last query is unanswered', () async {
+      final hanging = _HangingProbe();
+      final lock = _HangingLockProbe();
+      final s = source(idle: [hanging], lock: lock);
+      unawaited(s.start());
+      await pumpEventQueue();
+
+      await advance(const Duration(seconds: 30));
+      expect(hanging.calls, 1);
+      expect(lock.calls, 1);
+      expect(samples, isNotEmpty);
+      expect(samples.last.state, ActivityState.active);
+
+      hanging.answer(const Duration(seconds: 3));
+      await advance(const Duration(seconds: 10));
+      expect(hanging.calls, greaterThan(1));
     });
 
     test('a backend that throws counts as unavailable', () async {
@@ -296,4 +359,31 @@ final class _ThrowingLockProbe implements LockProbe {
 
   @override
   Future<bool?> isLocked() async => throw StateError('broken');
+}
+
+final class _CountingLockProbe implements LockProbe {
+  int calls = 0;
+
+  @override
+  String get name => 'counting-lock';
+
+  @override
+  Future<bool?> isLocked() async {
+    calls++;
+    return false;
+  }
+}
+
+/// Never answers.
+final class _HangingLockProbe implements LockProbe {
+  int calls = 0;
+
+  @override
+  String get name => 'hanging-lock';
+
+  @override
+  Future<bool?> isLocked() {
+    calls++;
+    return Completer<bool?>().future;
+  }
 }
