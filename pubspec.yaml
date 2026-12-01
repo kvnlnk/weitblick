@@ -12,6 +12,7 @@ workspace:
   - packages/weitblick_desktop_platform
 
 dev_dependencies:
+  image: ^4.13.1
   melos: ^8.10.1
   very_good_analysis: ^11.0.0
 

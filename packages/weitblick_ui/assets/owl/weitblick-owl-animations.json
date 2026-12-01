@@ -1,0 +1,413 @@
+{
+  "frameSize": 20,
+  "sprite": "weitblick-owl-sprites.png",
+  "frameCount": 17,
+  "frames": [
+    {
+      "eyes": "focus"
+    },
+    {
+      "eyes": "blink"
+    },
+    {
+      "eyes": "center"
+    },
+    {
+      "eyes": "far"
+    },
+    {
+      "eyes": "left"
+    },
+    {
+      "eyes": "up"
+    },
+    {
+      "dy": -3,
+      "eyes": "up"
+    },
+    {
+      "dy": -1,
+      "eyes": "up"
+    },
+    {
+      "eyes": "up",
+      "wings": true
+    },
+    {
+      "dy": -1,
+      "eyes": "up",
+      "wings": true
+    },
+    {
+      "eyes": "wink"
+    },
+    {
+      "ears": true,
+      "eyes": "far"
+    },
+    {
+      "ears": true,
+      "eyes": "up"
+    },
+    {
+      "eyes": "back"
+    },
+    {
+      "dy": -3,
+      "eyes": "up",
+      "sparkle": true
+    },
+    {
+      "dy": -1,
+      "eyes": "up",
+      "sparkle": true
+    },
+    {
+      "eyes": "blink",
+      "sparkle": true
+    }
+  ],
+  "selection": {
+    "rule": "Pick weighted at random on every break, never the same animation twice in a row. 'celebrate' only after a completed break.",
+    "weights": {
+      "lookAround": 24,
+      "hop": 19,
+      "flap": 19,
+      "wink": 19,
+      "lookout": 19,
+      "headTurn": 2
+    }
+  },
+  "animations": {
+    "lookAround": [
+      {
+        "frame": 0,
+        "ms": 900
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 0,
+        "ms": 250
+      },
+      {
+        "frame": 2,
+        "ms": 160
+      },
+      {
+        "frame": 3,
+        "ms": 1400
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 3,
+        "ms": 700
+      },
+      {
+        "frame": 2,
+        "ms": 160
+      },
+      {
+        "frame": 4,
+        "ms": 1300
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 4,
+        "ms": 500
+      },
+      {
+        "frame": 2,
+        "ms": 400
+      }
+    ],
+    "hop": [
+      {
+        "frame": 0,
+        "ms": 600
+      },
+      {
+        "frame": 2,
+        "ms": 300
+      },
+      {
+        "frame": 5,
+        "ms": 200
+      },
+      {
+        "frame": 6,
+        "ms": 160
+      },
+      {
+        "frame": 7,
+        "ms": 80
+      },
+      {
+        "frame": 5,
+        "ms": 160
+      },
+      {
+        "frame": 6,
+        "ms": 160
+      },
+      {
+        "frame": 7,
+        "ms": 80
+      },
+      {
+        "frame": 5,
+        "ms": 300
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 3,
+        "ms": 1200
+      },
+      {
+        "frame": 4,
+        "ms": 1000
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 2,
+        "ms": 400
+      }
+    ],
+    "flap": [
+      {
+        "frame": 0,
+        "ms": 600
+      },
+      {
+        "frame": 2,
+        "ms": 200
+      },
+      {
+        "frame": 5,
+        "ms": 300
+      },
+      {
+        "frame": 8,
+        "ms": 140
+      },
+      {
+        "frame": 5,
+        "ms": 140
+      },
+      {
+        "frame": 8,
+        "ms": 140
+      },
+      {
+        "frame": 5,
+        "ms": 140
+      },
+      {
+        "frame": 9,
+        "ms": 160
+      },
+      {
+        "frame": 5,
+        "ms": 300
+      },
+      {
+        "frame": 3,
+        "ms": 1200
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 3,
+        "ms": 600
+      },
+      {
+        "frame": 4,
+        "ms": 1000
+      },
+      {
+        "frame": 2,
+        "ms": 300
+      }
+    ],
+    "wink": [
+      {
+        "frame": 0,
+        "ms": 700
+      },
+      {
+        "frame": 2,
+        "ms": 200
+      },
+      {
+        "frame": 3,
+        "ms": 1200
+      },
+      {
+        "frame": 10,
+        "ms": 300
+      },
+      {
+        "frame": 3,
+        "ms": 400
+      },
+      {
+        "frame": 11,
+        "ms": 150
+      },
+      {
+        "frame": 3,
+        "ms": 150
+      },
+      {
+        "frame": 11,
+        "ms": 150
+      },
+      {
+        "frame": 3,
+        "ms": 600
+      },
+      {
+        "frame": 4,
+        "ms": 1200
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 2,
+        "ms": 400
+      }
+    ],
+    "lookout": [
+      {
+        "frame": 0,
+        "ms": 600
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 5,
+        "ms": 900
+      },
+      {
+        "frame": 12,
+        "ms": 150
+      },
+      {
+        "frame": 5,
+        "ms": 150
+      },
+      {
+        "frame": 12,
+        "ms": 150
+      },
+      {
+        "frame": 5,
+        "ms": 300
+      },
+      {
+        "frame": 3,
+        "ms": 1000
+      },
+      {
+        "frame": 5,
+        "ms": 600
+      },
+      {
+        "frame": 4,
+        "ms": 1000
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 2,
+        "ms": 400
+      }
+    ],
+    "headTurn": [
+      {
+        "frame": 0,
+        "ms": 600
+      },
+      {
+        "frame": 2,
+        "ms": 300
+      },
+      {
+        "frame": 13,
+        "ms": 1100
+      },
+      {
+        "frame": 2,
+        "ms": 250
+      },
+      {
+        "frame": 1,
+        "ms": 120
+      },
+      {
+        "frame": 2,
+        "ms": 200
+      },
+      {
+        "frame": 3,
+        "ms": 1200
+      },
+      {
+        "frame": 4,
+        "ms": 1000
+      },
+      {
+        "frame": 2,
+        "ms": 300
+      }
+    ],
+    "celebrate": [
+      {
+        "frame": 1,
+        "ms": 200
+      },
+      {
+        "frame": 2,
+        "ms": 200
+      },
+      {
+        "frame": 14,
+        "ms": 200
+      },
+      {
+        "frame": 15,
+        "ms": 100
+      },
+      {
+        "frame": 16,
+        "ms": 500
+      },
+      {
+        "frame": 1,
+        "ms": 900
+      }
+    ]
+  }
+}
