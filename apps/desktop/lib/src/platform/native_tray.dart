@@ -1,0 +1,91 @@
+import 'dart:async';
+
+import 'package:tray_manager/tray_manager.dart' as tm;
+import 'package:weitblick_desktop/src/platform/ports.dart';
+
+/// [TrayPort] on `tray_manager` (a StatusNotifierItem on Linux).
+///
+/// Linux panels report no clicks on the icon itself; they open the context
+/// menu, so the menu starts with an entry that opens the popover.
+final class NativeTray implements TrayPort {
+  tm.TrayIcon? _icon;
+  // Menus and their items stay referenced while shown; the previous menu is
+  // released after the next one is attached (a click handler may replace the
+  // menu from inside the clicked item's own callback).
+  tm.Menu? _menu;
+  List<tm.MenuItem> _items = const [];
+  final Map<String, tm.Image> _images = {};
+
+  @override
+  bool get isSupported => tm.TrayManager.instance.isSupported();
+
+  tm.TrayIcon get _tray {
+    final existing = _icon;
+    if (existing != null) return existing;
+    final created = tm.TrayIcon.create();
+    if (created == null) throw StateError('Unable to create the tray icon');
+    return _icon = created;
+  }
+
+  @override
+  Future<void> update({required String iconAsset, required String tooltip}) async {
+    final image = _images[iconAsset] ??=
+        tm.ImageAsset.fromAsset(iconAsset) ??
+        (throw ArgumentError.value(iconAsset, 'iconAsset', 'tray icon not found'));
+    _tray
+      ..icon = image
+      ..setTooltip(tooltip)
+      ..setVisible(true);
+  }
+
+  @override
+  Future<void> setMenu(List<TrayMenuEntry> entries) async {
+    final menu = tm.Menu.create();
+    if (menu == null) return;
+    final items = <tm.MenuItem>[];
+    for (final entry in entries) {
+      if (entry.isSeparator) {
+        menu.addSeparator();
+        continue;
+      }
+      final item = tm.MenuItem.createWithLabelAndType(entry.label!, tm.MenuItemType.normal);
+      if (item == null) continue;
+      final onSelected = entry.onSelected;
+      item.addListener((event) {
+        if (event is tm.MenuItemClickedEvent) onSelected?.call();
+      });
+      menu.addItem(item);
+      items.add(item);
+    }
+    _tray
+      ..setContextMenu(menu)
+      ..setContextMenuTrigger(tm.ContextMenuTrigger.rightClicked);
+    final oldMenu = _menu;
+    final oldItems = _items;
+    _menu = menu;
+    _items = items;
+    Timer.run(() {
+      for (final item in oldItems) {
+        item.dispose();
+      }
+      oldMenu?.dispose();
+    });
+  }
+
+  @override
+  Future<void> dispose() async {
+    _icon?.setVisible(false);
+    _icon?.dispose();
+    _icon = null;
+    for (final item in _items) {
+      item.dispose();
+    }
+    _items = const [];
+    _menu?.dispose();
+    _menu = null;
+    for (final image in _images.values) {
+      image.dispose();
+    }
+    _images.clear();
+  }
+}
