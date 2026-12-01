@@ -18,5 +18,7 @@ void main() {
     expect(trayRingStep(1), 7);
     expect(trayRingStep(3), 7);
     expect(trayRingStep(double.nan), 0);
+    expect(trayRingStep(double.infinity), 7);
+    expect(trayRingStep(1e308), 7);
   });
 }

@@ -185,12 +185,25 @@ class _OwlSpriteState extends State<OwlSprite> with SingleTickerProviderStateMix
     final assets = _assets;
     final frameSize = assets?.animations.frameSize ?? 20;
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? View.of(context).devicePixelRatio;
-    final edge = OwlSprite.edgeFor(widget.size, dpr, frameSize: frameSize);
-    final Widget owl = SizedBox.square(
-      dimension: edge,
-      child: assets == null
-          ? null
-          : CustomPaint(painter: OwlFramePainter(assets.sheet, _frame, frameSize)),
+    // A parent that allows less than the requested size gets a smaller whole
+    // multiple, centered, instead of a stretched owl.
+    final Widget owl = LayoutBuilder(
+      builder: (context, constraints) {
+        final available = math.min(
+          widget.size,
+          math.min(constraints.maxWidth, constraints.maxHeight),
+        );
+        return Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: SizedBox.square(
+            dimension: OwlSprite.edgeFor(available, dpr, frameSize: frameSize),
+            child: assets == null
+                ? null
+                : CustomPaint(painter: OwlFramePainter(assets.sheet, _frame, frameSize)),
+          ),
+        );
+      },
     );
     final label = widget.semanticLabel;
     if (label == null) return ExcludeSemantics(child: owl);

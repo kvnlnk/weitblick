@@ -45,6 +45,20 @@ void main() {
     expect(paintedFrame(tester), assets.animations.frameOf(OwlPose.far));
   });
 
+  testWidgets('a smaller parent keeps integer scaling instead of stretching', (tester) async {
+    useOneXView(tester);
+    await tester.pumpWidget(
+      owlHost(
+        SizedBox.square(
+          dimension: 75,
+          child: OwlSprite.pose(OwlPose.far, size: 80, assets: assets),
+        ),
+      ),
+    );
+    final canvas = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is OwlFramePainter);
+    expect(tester.getSize(canvas), const Size.square(60));
+  });
+
   testWidgets('draws with FilterQuality.none', (tester) async {
     useOneXView(tester);
     await tester.pumpWidget(owlHost(OwlSprite.pose(OwlPose.focus, assets: assets)));

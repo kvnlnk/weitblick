@@ -9,5 +9,5 @@ const trayRingSteps = 8;
 /// from 0 to 1. Values outside that range are clamped.
 int trayRingStep(double progress) {
   if (progress.isNaN || progress <= 0) return 0;
-  return (progress * trayRingSteps).floor().clamp(0, trayRingSteps - 1);
+  return (progress.clamp(0.0, 1.0) * trayRingSteps).floor().clamp(0, trayRingSteps - 1);
 }
