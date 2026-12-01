@@ -2,6 +2,7 @@
 library;
 
 export 'src/font_licenses.dart';
+export 'src/owl/owl.dart';
 export 'src/theme.dart';
 export 'src/tokens.g.dart';
 export 'src/widgets/break_progress_bar.dart';

@@ -22,6 +22,7 @@ flutter:
     - assets/fonts/bricolage_grotesque/OFL.txt
     - assets/fonts/atkinson_hyperlegible_next/OFL.txt
     - assets/fonts/atkinson_hyperlegible_mono/OFL.txt
+    - assets/owl/
 
   fonts:
     - family: Bricolage Grotesque
