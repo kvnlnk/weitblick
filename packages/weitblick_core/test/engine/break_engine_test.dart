@@ -509,6 +509,49 @@ void main() {
     });
   });
 
+  group('presenter re-entrancy and disposal', () {
+    test('a presenter that reacts synchronously cannot record a second outcome', () {
+      final presenter = _EagerPresenter();
+      final h = EngineHarness(presenter: presenter)..active(min(20));
+      presenter.onDone = () => presenter.tap(BreakAction.skip);
+      presenter.onHide = () => presenter.tap(BreakAction.snooze);
+
+      h.active(sec(20));
+      expect(h.records.map((r) => r.outcome), [BreakOutcome.done]);
+
+      h
+        ..active(min(20))
+        ..engine.pauseFor(min(10));
+      expect(h.records.map((r) => r.outcome), [BreakOutcome.done]);
+      expect(h.state.phase, EnginePhase.paused);
+    });
+
+    test('dispose hides a visible card and later commands are ignored', () {
+      final h = EngineHarness()..active(min(20));
+      h.presenter.calls.clear();
+
+      h.engine.dispose();
+      expect(h.presenter.calls, ['hide']);
+
+      h.engine
+        ..skipBreak()
+        ..snooze()
+        ..startBreakNow()
+        ..pauseFor(min(5))
+        ..pauseUntilTomorrow()
+        ..resume()
+        ..dispose();
+      expect(h.records, isEmpty);
+      expect(h.presenter.calls, ['hide']);
+    });
+
+    test('dispose while idle does not touch the presenter', () {
+      final h = EngineHarness()..active(min(5));
+      h.engine.dispose();
+      expect(h.presenter.calls, isEmpty);
+    });
+  });
+
   group('event ordering', () {
     test('a state listener may call engine commands', () async {
       final h = EngineHarness();
@@ -589,4 +632,28 @@ final class _AdjustableClock implements Clock {
 
   @override
   DateTime now() => now_;
+}
+
+/// Presenter whose callbacks run synchronously inside presenter calls.
+final class _EagerPresenter implements BreakPresenter {
+  final _actions = StreamController<BreakAction>.broadcast(sync: true);
+  void Function()? onDone;
+  void Function()? onHide;
+
+  void tap(BreakAction action) => _actions.add(action);
+
+  @override
+  Stream<BreakAction> get actions => _actions.stream;
+
+  @override
+  Future<void> showBreak({required String animation, required Duration length}) async {}
+
+  @override
+  Future<void> updateRemaining(Duration remaining) async {}
+
+  @override
+  Future<void> showDone() async => onDone?.call();
+
+  @override
+  Future<void> hide() async => onHide?.call();
 }

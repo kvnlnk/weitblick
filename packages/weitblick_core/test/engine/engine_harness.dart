@@ -11,12 +11,14 @@ final class EngineHarness {
     WeitblickSettings settings = const WeitblickSettings(),
     DateTime? start,
     bool manualTicks = false,
-  }) : clock = FakeClock(start) {
+    BreakPresenter? presenter,
+  }) : clock = FakeClock(start),
+       presenterUnderTest = presenter {
     source = FakeActivitySource(clock: clock);
     unawaited(source.start());
     engine = DefaultBreakEngine(
       source: source,
-      presenter: presenter,
+      presenter: presenterUnderTest ?? this.presenter,
       picker: picker,
       stats: stats,
       settings: settings,
@@ -31,6 +33,9 @@ final class EngineHarness {
   final FakeClock clock;
   late final FakeActivitySource source;
   final presenter = FakeBreakPresenter();
+
+  /// Replaces [presenter] for tests that need a custom one.
+  final BreakPresenter? presenterUnderTest;
   final picker = FakeOwlAnimationPicker();
   final stats = InMemoryStatsRepository();
   final settingsChanges = StreamController<WeitblickSettings>.broadcast(sync: true);

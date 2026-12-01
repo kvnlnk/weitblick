@@ -9,7 +9,8 @@ import 'package:weitblick_core/src/contracts/contracts.dart';
 final class DefaultBreakEngine implements BreakEngine {
   /// Creates the engine and starts listening to [source].
   ///
-  /// The caller starts and stops [source] itself.
+  /// The caller starts and stops [source] itself. After [dispose], every
+  /// command is ignored.
   new({
     required ActivitySource source,
     required BreakPresenter presenter,
@@ -72,6 +73,7 @@ final class DefaultBreakEngine implements BreakEngine {
   DateTime? _postponedSince;
   Duration _pendingActive = Duration.zero;
   DateTime? _pendingAt;
+  bool _disposed = false;
 
   @override
   Stream<EngineState> get states => _states.stream;
@@ -103,6 +105,7 @@ final class DefaultBreakEngine implements BreakEngine {
   };
 
   void _step() {
+    if (_disposed) return;
     final now = _clock.now();
     final from = _lastStep;
     final dt = now.difference(from);
@@ -238,13 +241,9 @@ final class DefaultBreakEngine implements BreakEngine {
     required bool showDone,
     Duration workedAfter = Duration.zero,
   }) {
-    _addRecord(outcome, _state.breakAnimation ?? '', now);
-    if (showDone) {
-      unawaited(_presenter.showDone());
-      _hideAt = now.add(doneVisibleFor);
-    } else {
-      unawaited(_presenter.hide());
-    }
+    // Leave the break before calling out, so a presenter reacting synchronously
+    // cannot end the same break twice.
+    final animation = _state.breakAnimation ?? '';
     _breakEndsAt = null;
     _setState(
       _state.copyWith(
@@ -255,6 +254,13 @@ final class DefaultBreakEngine implements BreakEngine {
         snoozesInRow: outcome == BreakOutcome.snoozed ? _state.snoozesInRow + 1 : 0,
       ),
     );
+    _addRecord(outcome, animation, now);
+    if (showDone) {
+      _hideAt = now.add(doneVisibleFor);
+      unawaited(_presenter.showDone());
+    } else {
+      unawaited(_presenter.hide());
+    }
   }
 
   /// Phase to return to after a break or a user pause.
@@ -268,10 +274,7 @@ final class DefaultBreakEngine implements BreakEngine {
   /// interval after the pause.
   void _pauseUntil(DateTime until) {
     final inBreak = _state.phase == EnginePhase.inBreak;
-    if (inBreak) {
-      _breakEndsAt = null;
-      unawaited(_presenter.hide());
-    }
+    _breakEndsAt = null;
     _setState(
       _state.copyWith(
         phase: EnginePhase.paused,
@@ -281,6 +284,7 @@ final class DefaultBreakEngine implements BreakEngine {
         clearBreakAnimation: true,
       ),
     );
+    if (inBreak) unawaited(_presenter.hide());
   }
 
   void _addRecord(BreakOutcome outcome, String animation, DateTime at) {
@@ -320,19 +324,19 @@ final class DefaultBreakEngine implements BreakEngine {
 
   @override
   void startBreakNow() {
-    if (_state.phase == EnginePhase.inBreak) return;
+    if (_disposed || _state.phase == EnginePhase.inBreak) return;
     _startBreak(_clock.now());
   }
 
   @override
   void skipBreak() {
-    if (_state.phase != EnginePhase.inBreak) return;
+    if (_disposed || _state.phase != EnginePhase.inBreak) return;
     _finishBreak(BreakOutcome.skipped, _clock.now(), showDone: false);
   }
 
   @override
   void snooze([Duration by = const Duration(minutes: 5)]) {
-    if (_state.phase != EnginePhase.inBreak) return;
+    if (_disposed || _state.phase != EnginePhase.inBreak) return;
     final left = _state.interval - by;
     _finishBreak(
       BreakOutcome.snoozed,
@@ -343,12 +347,16 @@ final class DefaultBreakEngine implements BreakEngine {
   }
 
   @override
-  void pauseFor(Duration d) => _pauseUntil(_clock.now().add(d));
+  void pauseFor(Duration d) {
+    if (_disposed) return;
+    _pauseUntil(_clock.now().add(d));
+  }
 
   /// Pauses until the next 04:00. Called between midnight and 04:00, that is
   /// the same morning.
   @override
   void pauseUntilTomorrow() {
+    if (_disposed) return;
     final now = _clock.now();
     final dayOffset = now.hour < 4 ? 0 : 1;
     _pauseUntil(DateTime(now.year, now.month, now.day + dayOffset, 4));
@@ -356,12 +364,15 @@ final class DefaultBreakEngine implements BreakEngine {
 
   @override
   void resume() {
-    if (_state.phase != EnginePhase.paused) return;
+    if (_disposed || _state.phase != EnginePhase.paused) return;
     _endPause(_clock.now());
   }
 
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    if (_state.phase == EnginePhase.inBreak || _hideAt != null) unawaited(_presenter.hide());
     _tick.cancel();
     _flushStats();
     for (final s in _subscriptions) {
