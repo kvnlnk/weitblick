@@ -148,6 +148,42 @@ void main() {
     expect(paintedFrame(tester), assets.animations.frameOf(OwlPose.blink));
   });
 
+  testWidgets('other MediaQuery changes do not restart the animation', (tester) async {
+    useOneXView(tester);
+    final hop = assets.animations.animation('hop');
+    var completed = false;
+    Widget host(Size size) => MediaQuery(
+      data: MediaQueryData(size: size, devicePixelRatio: 1),
+      child: Center(
+        child: OwlSprite.animation(
+          'hop',
+          loop: false,
+          onComplete: () => completed = true,
+          assets: assets,
+        ),
+      ),
+    );
+    await tester.pumpWidget(host(const Size(200, 200)));
+    await tester.pump();
+    await tester.pump(hop.totalDuration ~/ 2);
+    await tester.pumpWidget(host(const Size(300, 300)));
+    await tester.pump(hop.totalDuration - hop.totalDuration ~/ 2 + const Duration(milliseconds: 1));
+    expect(completed, isTrue, reason: 'finished on the original schedule');
+    expect(paintedFrame(tester), hop.lastFrame);
+  });
+
+  testWidgets('turning on reduced motion while playing switches to "far"', (tester) async {
+    useOneXView(tester);
+    await tester.pumpWidget(owlHost(OwlSprite.animation('hop', assets: assets)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpWidget(
+      owlHost(OwlSprite.animation('hop', assets: assets), disableAnimations: true),
+    );
+    expect(paintedFrame(tester), assets.animations.frameOf(OwlPose.far));
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   group('reduced motion', () {
     testWidgets('a looping animation shows the still frame "far"', (tester) async {
       useOneXView(tester);

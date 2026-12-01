@@ -86,6 +86,7 @@ class _OwlSpriteState extends State<OwlSprite> with SingleTickerProviderStateMix
   OwlAssets? _loaded;
   bool _loading = false;
   bool _reduceMotion = false;
+  bool _started = false;
 
   OwlAssets? get _assets => widget.assets ?? _loaded;
 
@@ -98,9 +99,15 @@ class _OwlSpriteState extends State<OwlSprite> with SingleTickerProviderStateMix
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final first = !_started;
+    _started = true;
     if (widget.assets == null && _loaded == null && !_loading) unawaited(_load());
-    _restart();
+    // Other dependency changes (window size, theme) must not restart the owl.
+    if (first || reduceMotion != _reduceMotion) {
+      _reduceMotion = reduceMotion;
+      _restart();
+    }
   }
 
   @override
