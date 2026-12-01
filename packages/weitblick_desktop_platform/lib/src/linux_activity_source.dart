@@ -64,15 +64,16 @@ final class LinuxActivitySource implements ActivitySource {
   final Duration pollInterval;
 
   final List<Future<void> Function()> _closers;
-  bool _closed = false;
+  Future<void>? _closing;
+  bool get _closed => _closing != null;
 
   /// Stops polling for good, completes [samples] and closes the D-Bus and X11
   /// connections of [LinuxActivitySource.forSession]. Every closer runs even if
-  /// an earlier one throws; the first error is rethrown afterwards. Calling it
-  /// again does nothing.
-  Future<void> close() async {
-    if (_closed) return;
-    _closed = true;
+  /// an earlier one throws; the first error is rethrown afterwards. Later calls
+  /// return the same future, so they also wait for the teardown and see its error.
+  Future<void> close() => _closing ??= _close();
+
+  Future<void> _close() async {
     await stop();
     (Object, StackTrace)? failure;
     for (final close in _closers) {

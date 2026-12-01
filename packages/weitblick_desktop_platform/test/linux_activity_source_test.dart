@@ -191,6 +191,29 @@ void main() {
       expect(closed, ['session', 'x11']);
     });
 
+    test('a concurrent close waits for the first one and sees its error', () async {
+      final release = Completer<void>();
+      final s = LinuxActivitySource(
+        idleProbes: [FakeIdleProbe('mutter', Duration.zero)],
+        lockProbe: FakeLockProbe(),
+        clock: clock,
+        ticker: clock,
+        closers: [() => release.future, () async => throw StateError('bus broken')],
+      );
+      final first = s.close();
+      var secondDone = false;
+      final second = s.close().whenComplete(() => secondDone = true);
+      await pumpEventQueue();
+      expect(secondDone, isFalse);
+
+      final expectations = [
+        expectLater(first, throwsStateError),
+        expectLater(second, throwsStateError),
+      ];
+      release.complete();
+      await Future.wait(expectations);
+    });
+
     test('completes the sample stream, is idempotent and forbids a restart', () async {
       final s = source();
       var done = false;
