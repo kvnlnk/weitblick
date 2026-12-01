@@ -9,6 +9,7 @@ workspace:
   - apps/desktop
   - packages/weitblick_core
   - packages/weitblick_ui
+  - packages/weitblick_ui/example
   - packages/weitblick_desktop_platform
 
 dev_dependencies:
