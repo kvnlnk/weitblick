@@ -18,7 +18,7 @@ abstract interface class BreakPresenter {
   /// Updates the remaining time (once per second).
   Future<void> updateRemaining(Duration remaining);
 
-  /// Shows the finished state ("Gut gemacht", animation "geschafft").
+  /// Shows the finished state ("Gut gemacht", animation "celebrate").
   Future<void> showDone();
 
   /// Hides the UI.

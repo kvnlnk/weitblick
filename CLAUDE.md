@@ -2,7 +2,7 @@
 
 Erinnert an die 20-20-20-Regel: alle 20 Minuten Bildschirmzeit für 20 Sekunden in mindestens 6 Meter Entfernung schauen. Eine Flutter-Codebasis für Windows, Linux, Android und iOS. Desktop und Handy funktionieren jeweils **komplett eigenständig**. Die Kopplung PC und Handy ist ein optionales Zusatzfeature.
 
-Warum Dinge so entschieden wurden (Name, Eule, Karte statt Vollbild, optionale Kopplung, iOS-Grenzen) steht in `docs/KONTEXT.md`. Bevor du etwas an der Oberfläche baust: Lies `design/brand-book.md`, `design/screens.md` und `design/maskottchen/README.md`. Die Aufgabenliste und die Reihenfolge stehen in `TASKS.md`.
+Bevor du etwas an der Oberfläche baust: Lies `design/brand-book.md`, `design/screens.md` und `design/mascot/README.md`. Die Aufgabenliste und die Reihenfolge stehen in `TASKS.md`.
 
 ## Repo-Struktur
 

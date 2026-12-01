@@ -205,6 +205,6 @@ abstract interface class BreakEngine {
 
 /// Picks the owl animation for a break.
 abstract interface class OwlAnimationPicker {
-  /// Weighted random, never the same twice in a row, never "geschafft".
+  /// Weighted random, never the same twice in a row, never "celebrate".
   String pickBreakAnimation();
 }

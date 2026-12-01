@@ -137,7 +137,7 @@ final class InMemorySettingsRepository implements SettingsRepository {
 final class FakeBreakPresenter implements BreakPresenter {
   final _actions = StreamController<BreakAction>.broadcast(sync: true);
 
-  /// All calls in order, e.g. `showBreak(huepfen, 20s)`, `update(14s)`,
+  /// All calls in order, e.g. `showBreak(hop, 20s)`, `update(14s)`,
   /// `showDone`, `hide`.
   final List<String> calls = [];
 
@@ -186,7 +186,7 @@ final class FakeBreakPresenter implements BreakPresenter {
 /// [OwlAnimationPicker] that cycles through a fixed list.
 final class FakeOwlAnimationPicker implements OwlAnimationPicker {
   /// Creates the picker with a non-empty [sequence].
-  new([this.sequence = const ['umschauen', 'huepfen']])
+  new([this.sequence = const ['lookAround', 'hop']])
     : assert(sequence.isNotEmpty, 'sequence must not be empty');
 
   /// The animations in order.

@@ -67,13 +67,13 @@ Stile: `display`, `title`, `heading`, `body`, `body-sm`, `label`, `timer`, `time
 
 Eulen sind weitsichtig. In die Ferne sehen sie hervorragend, ganz nah vor dem Schnabel können sie dagegen kaum scharf stellen. Sie sind von Natur aus für Weitblick gebaut, nicht für Bildschirme. Genau das ist die Botschaft der App: Deine Augen brauchen regelmäßig die Ferne.
 
-Deshalb ist eine kleine Pixel-Eule das Gesicht von Weitblick (Gruppe "Maskottchen"). Sie macht jede Pause mit und zeigt mit ihren Augen, was gerade passiert:
+Deshalb ist eine kleine Pixel-Eule das Gesicht von Weitblick (Ordner `design/mascot/`). Sie macht jede Pause mit und zeigt mit ihren Augen, was gerade passiert:
 
-- **Fokus:** schaut auf den Bildschirm. Die 20 Minuten Arbeit.
-- **Weitblick:** schaut in die Ferne. Die Erinnerung und die 20 Sekunden Pause.
-- **Blinzeln:** Augen zu. Pausiert, Feierabend, leere Zustände.
+- **Fokus** (`focus`): schaut auf den Bildschirm. Die 20 Minuten Arbeit.
+- **Weitblick** (`far`): schaut in die Ferne. Die Erinnerung und die 20 Sekunden Pause.
+- **Blinzeln** (`blink`): Augen zu. Pausiert, Feierabend, leere Zustände.
 
-In der Pause macht die Eule vor, was du tun sollst: Sie hebt den Blick und schaut in die Ferne. Damit das nicht langweilig wird, macht sie es nicht immer gleich. Bei jeder Pause wählt die App zufällig eine von fünf Animationen (Umschauen, Hüpfen, Flügel, Zwinkern, Ausschau), nie zweimal hintereinander dieselbe. Ganz selten (etwa jede 50. Pause) dreht sie den Kopf einmal komplett nach hinten. Auch das ist echt: Eulen können ihren Kopf um bis zu 270 Grad drehen, weil sie ihre Augen nicht bewegen können. Nach einer geschafften Pause hüpft sie kurz vor Freude (Animation Geschafft).
+In der Pause macht die Eule vor, was du tun sollst: Sie hebt den Blick und schaut in die Ferne. Damit das nicht langweilig wird, macht sie es nicht immer gleich. Bei jeder Pause wählt die App zufällig eine von fünf Animationen (Umschauen `lookAround`, Hüpfen `hop`, Flügel `flap`, Zwinkern `wink`, Ausschau `lookout`), nie zweimal hintereinander dieselbe. Ganz selten (etwa jede 50. Pause) dreht sie den Kopf einmal komplett nach hinten (`headTurn`). Auch das ist echt: Eulen können ihren Kopf um bis zu 270 Grad drehen, weil sie ihre Augen nicht bewegen können. Nach einer geschafften Pause hüpft sie kurz vor Freude (Animation `celebrate`).
 
 Die Eule spricht nicht in eigenen Sprechblasen und hat keinen Namen in der Oberfläche. Sie ist ein stiller Begleiter, kein Coach. Texte dürfen sich aber auf sie beziehen:
 

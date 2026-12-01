@@ -122,13 +122,13 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 - **Branch:** `feat/t03-owl`
 - **Besitzt:** `packages/weitblick_core/lib/src/owl/`, `packages/weitblick_ui/lib/src/owl/`, `packages/weitblick_ui/assets/owl/`, `tool/gen_icons.dart`, `assets/icons/` (oberste Ebene)
 - **Abhängig von:** T00
-- **Kontext:** `design/maskottchen/README.md`, `weitblick-eule-animationen.json`, `weitblick-eule-sprites.png` (17 Frames à 20x20 px, nebeneinander)
+- **Kontext:** `design/mascot/README.md`, `weitblick-owl-animations.json`, `weitblick-owl-sprites.png` (17 Frames à 20x20 px, nebeneinander)
 - **Umfang:**
-  - Core: Modell und Parser für die Animations-JSON. `WeightedOwlPicker implements OwlAnimationPicker` mit injizierbarem `Random`, Gewichte aus der JSON, nie zweimal hintereinander dieselbe, nie "geschafft".
-  - UI: `OwlSprite`-Widget: spielt eine Animation per Name (Schleife oder einmal, Callback am Ende) oder zeigt einen statischen Zustand (`fokus`, `weitblick`, `blinzeln`, `mitte`, `links`, `oben`). Zeichnet aus dem Sprite Sheet mit `FilterQuality.none`, Größe wird auf ganzzahlige Vielfache von 20 abgerundet. Bei `MediaQuery.disableAnimations`: statisches Frame "weitblick".
-  - `tool/gen_icons.dart`: erzeugt aus dem Sprite Sheet Tray-Icons (16, 24, 32 px; Zustände Fokus mit Ring-Fortschritt in 8 Stufen, Pause, Pausiert) als PNG und `.ico`, dazu App-Icons für alle Plattformen aus `design/maskottchen/statisch/weitblick-app-icon-1024.png` (z. B. über `flutter_launcher_icons`-Konfiguration für T07/T08 vorbereitet).
+  - Core: Modell und Parser für die Animations-JSON. `WeightedOwlPicker implements OwlAnimationPicker` mit injizierbarem `Random`, Gewichte aus der JSON, nie zweimal hintereinander dieselbe, nie "celebrate".
+  - UI: `OwlSprite`-Widget: spielt eine Animation per Name (Schleife oder einmal, Callback am Ende) oder zeigt einen statischen Zustand (`focus`, `far`, `blink`, `center`, `left`, `up`). Zeichnet aus dem Sprite Sheet mit `FilterQuality.none`, Größe wird auf ganzzahlige Vielfache von 20 abgerundet. Bei `MediaQuery.disableAnimations`: statisches Frame "far".
+  - `tool/gen_icons.dart`: erzeugt aus dem Sprite Sheet Tray-Icons (16, 24, 32 px; Zustände Fokus mit Ring-Fortschritt in 8 Stufen, Pause, Pausiert) als PNG und `.ico`, dazu App-Icons für alle Plattformen aus `design/mascot/static/weitblick-app-icon-1024.png` (z. B. über `flutter_launcher_icons`-Konfiguration für T07/T08 vorbereitet).
 - **Abnahme:**
-  - [ ] Picker-Tests: 10.000 Ziehungen, nie Wiederholung, "kopfdrehen" zwischen 1 % und 3 %, "geschafft" nie
+  - [ ] Picker-Tests: 10.000 Ziehungen, nie Wiederholung, "headTurn" zwischen 1 % und 3 %, "celebrate" nie
   - [ ] Golden-Tests: jedes statische Frame, erstes und letztes Frame jeder Animation
   - [ ] Test, dass die Gesamtdauer jeder Animation der JSON entspricht
   - [ ] Icons liegen erzeugt im Repo, Generator idempotent
@@ -189,7 +189,7 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
   - Ein Flutter-Fenster, standardmäßig versteckt, mit drei Modi: Popover (D2), Pausen-Karte (D3), Einstellungen (D4). Pakete: `tray_manager`, `window_manager`, `screen_retriever`, `launch_at_startup`.
   - Tray-Icon (D1) mit Icons aus T03, Tooltip, Kontextmenü. Icon-Zustand folgt der Engine (Ring in 8 Stufen).
   - Popover direkt am Tray (Windows: Tray-Bounds; Linux: oben oder unten rechts je nach Panel, über `screen_retriever` schätzen), schließt bei Fokusverlust.
-  - Pausen-Karte als `DesktopBreakPresenter implements BreakPresenter`: rahmenlos, immer oben, unten rechts auf dem Hauptbildschirm über der Taskleiste, **ohne den Fokus zu stehlen** (Windows: ohne Aktivierung zeigen; Linux: soweit möglich, sonst Rückfall auf normale Systembenachrichtigung und im PR dokumentieren). Animation zufällig über den Picker, danach "geschafft".
+  - Pausen-Karte als `DesktopBreakPresenter implements BreakPresenter`: rahmenlos, immer oben, unten rechts auf dem Hauptbildschirm über der Taskleiste, **ohne den Fokus zu stehlen** (Windows: ohne Aktivierung zeigen; Linux: soweit möglich, sonst Rückfall auf normale Systembenachrichtigung und im PR dokumentieren). Animation zufällig über den Picker, danach "celebrate".
   - Einstellungen D4 mit allen Feldern, Abschnitt "Handy koppeln" sichtbar mit Hinweis "kommt bald" (Phase 2).
   - Einzelinstanz, Autostart (Standard an, abschaltbar), Theme folgt dem System.
   - Engine, `DesktopActivitySource`, Speicher aus T06, Picker aus T03 zusammenstecken. Statistik-Kacheln im Popover.
@@ -211,7 +211,7 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
   - Läuft **ohne PC**: Geräte-Karte zeigt "Zählt auf diesem Handy" und "Koppeln" (führt in Phase 1 zu einem Hinweis "kommt bald").
   - Android: Service aus T05 beim ersten Start nach Onboarding starten, UI hängt an `MobileEngineBridge`. Benachrichtigungs-Aktionen öffnen M3 bzw. verschieben.
   - iOS: Hinweis-Karte zu den aktiven Zeiten (siehe M1), Planung aus T05, im Vordergrund echte Engine.
-  - M3 mit zufälliger Eulen-Animation, Restzeit, Fortschritt, danach "geschafft". Bildschirm bleibt während der Pause an (Wakelock nur dort).
+  - M3 mit zufälliger Eulen-Animation, Restzeit, Fortschritt, danach "celebrate". Bildschirm bleibt während der Pause an (Wakelock nur dort).
   - Statistik mit `WeekBars` und Monatsansicht.
   - App-Icons aus T03 einbinden.
 - **Abnahme:**

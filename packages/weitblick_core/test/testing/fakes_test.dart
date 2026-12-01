@@ -91,14 +91,14 @@ void main() {
       final actions = <BreakAction>[];
       presenter.actions.listen(actions.add);
 
-      await presenter.showBreak(animation: 'huepfen', length: const Duration(seconds: 20));
+      await presenter.showBreak(animation: 'hop', length: const Duration(seconds: 20));
       expect(presenter.visible, isTrue);
       await presenter.updateRemaining(const Duration(seconds: 19));
       await presenter.showDone();
       await presenter.hide();
       presenter.tap(BreakAction.snooze);
 
-      expect(presenter.calls, ['showBreak(huepfen, 20s)', 'update(19s)', 'showDone', 'hide']);
+      expect(presenter.calls, ['showBreak(hop, 20s)', 'update(19s)', 'showDone', 'hide']);
       expect(presenter.visible, isFalse);
       expect(presenter.lastRemaining, const Duration(seconds: 19));
       expect(actions, [BreakAction.snooze]);
