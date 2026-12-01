@@ -1,0 +1,58 @@
+name: weitblick_workspace
+description: Monorepo for Weitblick, a 20-20-20 eye break reminder.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - apps/desktop
+  - packages/weitblick_core
+  - packages/weitblick_ui
+  - packages/weitblick_desktop_platform
+
+dev_dependencies:
+  melos: ^8.10.1
+  very_good_analysis: ^11.0.0
+
+melos:
+  scripts:
+    analyze:
+      description: Analyze all packages, infos are treated as errors.
+      run: flutter analyze --fatal-infos
+
+    format:
+      description: Format all code (page width 100, see analysis_options.yaml).
+      run: dart format .
+
+    format:check:
+      description: Check formatting without changing files (CI).
+      run: dart format --output=none --set-exit-if-changed .
+
+    test:
+      description: Run all tests (pure Dart and Flutter).
+      steps:
+        - test:dart
+        - test:flutter
+
+    test:dart:
+      description: Tests of the pure Dart packages.
+      private: true
+      exec:
+        command: dart test
+        concurrency: 1
+        failFast: true
+      packageFilters:
+        dirExists: test
+        flutter: false
+
+    test:flutter:
+      description: Tests of the Flutter packages and apps.
+      private: true
+      exec:
+        command: flutter test
+        concurrency: 1
+        failFast: true
+      packageFilters:
+        dirExists: test
+        flutter: true

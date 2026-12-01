@@ -1,0 +1,14 @@
+name: weitblick_core
+description: Pure Dart logic of Weitblick - contracts, break engine, owl picker, storage.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  collection: ^1.19.1
+  meta: ^1.19.0
+
+dev_dependencies:
+  test: ^1.30.0

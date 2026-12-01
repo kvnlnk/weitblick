@@ -1,0 +1,18 @@
+# Dart / Flutter
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+coverage/
+*.iml
+.idea/
+.fvm/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.swp
+
+# Golden test failure images
+**/failures/

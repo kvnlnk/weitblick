@@ -1,0 +1,13 @@
+name: weitblick_desktop_platform
+description: Idle and lock detection for Weitblick on Linux and Windows.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  weitblick_core: any
+
+dev_dependencies:
+  test: ^1.30.0
