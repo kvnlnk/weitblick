@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit settings: fewer, more relevant comments. Bugs and anything "Major" are
+# fixed in the PR; minor findings go to follow-up work (see CLAUDE.md).
+language: en-US
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  path_instructions:
+    - path: "**"
+      instructions: >-
+        Focus on correctness bugs, resource leaks, data loss and violations of CLAUDE.md.
+        Skip style preferences and speculative hardening for situations that cannot occur
+        with the current callers. The contracts in
+        packages/weitblick_core/lib/src/contracts/ change only in dedicated PRs.
+chat:
+  auto_reply: true

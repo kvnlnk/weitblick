@@ -1,6 +1,6 @@
 # Weitblick: Umsetzungsplan
 
-Die Tasks werden **nacheinander** gebaut, ein Branch und ein PR pro Schritt. Kevin prüft jeden Schritt, bevor der nächste beginnt. Konventionen stehen in `CLAUDE.md`, das Design in `design/`. (Ursprünglich war ein paralleler Multi-Agent-Ablauf geplant; am 01.12.2026 auf sequenziell umgestellt, Linux zuerst.)
+Ein Branch und ein PR pro Task. Tasks ohne gegenseitige Abhängigkeit (siehe "Abhängig von") dürfen parallel in eigenen Worktrees laufen (Ablauf in `CLAUDE.md`), z. B. T02 und T03. Kevin prüft jeden PR vor dem Merge. Konventionen stehen in `CLAUDE.md`, das Design in `design/`. (Ursprünglich war ein paralleler Multi-Agent-Ablauf geplant; am 01.12.2026 auf sequenziell umgestellt, Linux zuerst; ebenfalls am 01.12.2026 wieder für unabhängige Tasks geöffnet.)
 
 **Produktentscheidungen, die für alle Tasks gelten**
 

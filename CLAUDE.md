@@ -44,9 +44,11 @@ Monorepo mit **melos**. Befehle immer über melos:
 
 ## Git und PRs
 
-- Branch pro Task: `feat/tNN-kurzname` (z. B. `feat/t01-core-engine`), von `origin/main`. Tasks werden nacheinander gebaut (siehe `TASKS.md`), Worktrees sind nicht nötig.
+- Branch pro Task: `feat/tNN-kurzname` (z. B. `feat/t01-core-engine`), von `origin/main`.
+- **Parallel arbeiten:** Tasks, die nicht voneinander abhängen (Zeile "Abhängig von" in `TASKS.md`), dürfen gleichzeitig laufen, je Task ein eigener Worktree und eine eigene Claude-Sitzung: `git worktree add ../weitblick-tNN -b feat/tNN-kurzname origin/main`, dort `melos bootstrap`. Die Dateibesitz-Regel gilt dann besonders streng. Konflikte in gemeinsam genutzten Dateien (`pubspec.yaml`, `pubspec.lock`, ARB) löst der später gemergte PR per Rebase. Nach dem Merge: `git worktree remove ../weitblick-tNN`.
 - Conventional Commits auf Englisch (`feat:`, `fix:`, `test:`, `chore:`, `docs:`). **Keine** `Co-Authored-By`-Zeilen und keine Claude-Attribution in Commits oder PRs.
-- Jeder PR wird automatisch von Claude reviewt (`.github/workflows/claude-code-review.yml` mit dem gepinnten Befehl `.claude/commands/pr-review.md`, einmal pro neuem Commit); `@claude` in Kommentaren startet `claude.yml` (nur Owner/Collaborators). Zusätzlich reviewt CodeRabbit.
+- Jeder PR wird automatisch von Claude reviewt (`.github/workflows/claude-code-review.yml` mit dem gepinnten Befehl `.claude/commands/pr-review.md`, einmal pro neuem Commit); `@claude` in Kommentaren startet `claude.yml` (nur Owner/Collaborators). Zusätzlich reviewt CodeRabbit (Profil "chill", siehe `.coderabbit.yaml`).
+- **Review-Funde:** Bugs und alles ab "Major" werden im PR behoben (test-first). "Minor", "Trivial" und Architektur-Hinweise nicht: unter "Folgearbeit" im PR-Text notieren und im PR-Kommentar kurz sagen, warum. Ausnahme: Der Fix ist eine Zeile.
 - Vor dem PR: `git fetch origin && git rebase origin/main`, dann `melos run analyze` und `melos run test` lokal grün.
 - PR mit `gh pr create --base main`. Titel: `[TNN] Kurzbeschreibung`. Text nach `.github/pull_request_template.md`: Was, Wie getestet, Abnahmekriterien abgehakt, Screenshots bei UI, Folgearbeit.
 - Keine Force-Pushes auf `main`, keine Merges ohne grüne CI.
