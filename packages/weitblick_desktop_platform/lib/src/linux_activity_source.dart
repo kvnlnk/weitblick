@@ -128,8 +128,9 @@ final class LinuxActivitySource implements ActivitySource {
   }
 
   Future<void> _measureNow(int generation) async {
-    final lockAnswer = await _ask(_lockProbe.isLocked);
     final (probe, idle) = await _idleTime();
+    // Read the lock after a possibly slow idle query, so it matches the sample time.
+    final lockAnswer = await _ask(_lockProbe.isLocked);
     // A measurement started before stop() must not touch the restarted run.
     if (generation != _generation) return;
     _lockAvailable = lockAnswer != null;

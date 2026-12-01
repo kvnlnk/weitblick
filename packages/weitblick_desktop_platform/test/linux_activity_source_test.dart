@@ -218,6 +218,17 @@ void main() {
       expect(hanging.calls, 1);
     });
 
+    test('the lock state matches the sample time after a slow idle query', () async {
+      final lock = FakeLockProbe();
+      final s = source(idle: [_HangingProbe()], lock: lock);
+      unawaited(s.start());
+      await pumpEventQueue();
+
+      lock.locked = true;
+      await advance(const Duration(seconds: 5));
+      expect(samples.single.state, ActivityState.locked);
+    });
+
     test('a measurement from before stop() is discarded after a restart', () async {
       final hanging = _HangingProbe();
       final s = source(idle: [hanging]);
