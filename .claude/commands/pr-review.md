@@ -9,7 +9,8 @@ Adapted from anthropics/claude-plugins-official, plugins/code-review/commands/co
 at commit 9780cf407f5593727b668bae95a0c4ae2e0de1ae (Apache-2.0, see
 .claude/third-party/code-review-LICENSE.txt).
 Changes: reviews are tracked per head commit instead of per PR, and every completed review
-leaves a "Reviewed commit" marker so the same commit is not reviewed twice.
+leaves a "Reviewed commit" marker (accepted only from bot accounts) so the same commit is not
+reviewed twice; findings of all four agents are validated.
 -->
 
 Provide a code review for the given pull request. The arguments contain the pull request and
@@ -25,7 +26,7 @@ To do this, follow these steps precisely:
    - The pull request is closed
    - The pull request is a draft
    - The pull request does not need code review (e.g. automated PR, trivial change that is obviously correct)
-   - Claude has already reviewed HEAD_SHA: a comment on this PR (check `gh pr view <PR> --comments`) contains the exact line `Reviewed commit: HEAD_SHA`. Reviews of older commits do not count.
+   - Claude has already reviewed HEAD_SHA: a comment on this PR written by a bot account (author login ending in `[bot]`, e.g. `claude[bot]` or `github-actions[bot]`; check `gh pr view <PR> --json comments`) contains the exact line `Reviewed commit: HEAD_SHA`. The same text from any other author does not count. Reviews of older commits do not count.
 
    If any condition is true, stop and do not proceed.
 
@@ -62,7 +63,7 @@ Note: Still review Claude generated PR's.
 
    In addition to the above, each subagent should be told the PR title and description. This will help provide context regarding the author's intent.
 
-5. For each issue found in the previous step by agents 3 and 4, launch parallel subagents to validate the issue. These subagents should get the PR title and description along with a description of the issue. The agent's job is to review the issue to validate that the stated issue is truly an issue with high confidence. For example, if an issue such as "variable is not defined" was flagged, the subagent's job would be to validate that is actually true in the code. Another example would be CLAUDE.md issues. The agent should validate that the CLAUDE.md rule that was violated is scoped for this file and is actually violated. Use Opus subagents for bugs and logic issues, and sonnet agents for CLAUDE.md violations.
+5. For each issue found in the previous step by agents 1, 2, 3 and 4, launch parallel subagents to validate the issue. These subagents should get the PR title and description along with a description of the issue. The agent's job is to review the issue to validate that the stated issue is truly an issue with high confidence. For example, if an issue such as "variable is not defined" was flagged, the subagent's job would be to validate that is actually true in the code. Another example would be CLAUDE.md issues. The agent should validate that the CLAUDE.md rule that was violated is scoped for this file and is actually violated. Use Opus subagents for bugs and logic issues, and sonnet agents for CLAUDE.md violations.
 
 6. Filter out any issues that were not validated in step 5. This step will give us our list of high signal issues for our review.
 
@@ -87,6 +88,8 @@ Note: Still review Claude generated PR's.
    **IMPORTANT: Only post ONE comment per unique issue. Do not post duplicate comments.**
 
 10. After all inline comments are posted, post one summary comment with `gh pr comment` that lists the issues briefly and ends with the line `Reviewed commit: HEAD_SHA`. Only post it if the review completed; if anything failed, post no marker.
+
+Before posting any summary comment with the marker (step 7 or step 10), check that the pull request head is still HEAD_SHA (`gh pr view <PR> --json headRefOid`). If it changed, the review may have read a newer commit: post the summary without the `Reviewed commit` line.
 
 Use this list when evaluating issues in Steps 4 and 5 (these are false positives, do NOT flag):
 
