@@ -1,0 +1,75 @@
+# Screens
+
+Beschreibung der Mockups, nach denen gebaut wird. Farben und Größen als Token-Namen aus `tokens.json`. Alle Texte sind Vorschläge im Ton des Brand Books.
+
+## Desktop
+
+### D1 Tray-Icon (Windows Infobereich, Linux AppIndicator)
+
+- 16 bzw. 24 px. Ring in `pine` (dunkles Theme: Wert aus `pine` dark) auf Track `pine-soft`, der sich über das Arbeitsintervall füllt. In der Mitte die Eule (Frame "fokus").
+- Pause fällig: Ring und Eule wechseln auf "weitblick", Ring in `horizon`.
+- Pausiert: Eule "blinzeln", Ring leer.
+- Tooltip: "Weitblick: noch 07:36 bis zur Pause" bzw. "Weitblick ist pausiert bis 15:12".
+- Linksklick: Popover D2. Rechtsklick: Kontextmenü (Pause jetzt, 1 Stunde pausieren, Bis morgen pausieren, Einstellungen, Beenden).
+
+### D2 Tray-Popover (340 px breit)
+
+Öffnet direkt über dem Tray-Icon. Karte `surface-raised`, Rand `line`, `radius-lg`, Padding `space-4`, Abstände `space-4`.
+
+1. Kopf: Eule 48 px (Frame "fokus") | "Weitblick" (`heading`) mit Unterzeile "Du bist im Fokus" (`body-sm`, `ink-muted`) | Chip "Fokus" (`label`, `pine-soft` Grund, `pine` Text, `radius-full`).
+2. Fortschritt: Feld `surface`, `radius-md`. Ring 112 px, Strich 10 px, `pine` auf `pine-soft`, Restzeit in der Mitte (`timer-sm`, "07:36"). Daneben "bis zur nächsten Pause" (`body`, fett) und "um 14:20 Uhr schaust du 20 Sekunden in die Ferne." (`body-sm`, `ink-muted`).
+3. Buttons untereinander, 44 px hoch, `radius-md`: "Pause jetzt starten" (primär, `pine`/`on-pine`), "Für 1 Stunde pausieren" (sekundär, Rand `line`).
+4. Zwei Kacheln: Zahl in `mono` 22 px + Beschriftung `label` `ink-muted`: "14 Pausen heute", "4:52 h Bildschirmzeit".
+5. Fußzeile: links Status der Kopplung **nur wenn gekoppelt** ("Handy verbunden" mit Punkt in `pine`), rechts Link "Einstellungen".
+
+Zustände: pausiert (Ring leer, Text "Pausiert bis 15:12", Button "Fortsetzen"), Pause läuft (Restsekunden statt Minuten, Eule animiert).
+
+### D3 Pausen-Karte (kein Vollbild)
+
+Erscheint unten rechts über der Taskleiste, 400 px breit, immer im Vordergrund, **nimmt nie den Tastaturfokus**. Karte `surface-raised`, Rand `line`, `radius-lg`, Schatten weich, Padding `space-4`.
+
+- Laufend: links Feld 96x96 px in `horizon-soft`, `radius-md`, darin die Eule 88 px mit zufällig gewählter Animation (Regel in `maskottchen/weitblick-eule-animationen.json`). Rechts "Zeit für Weitblick" (`heading`) und "Schau 20 Sekunden auf etwas, das mindestens 6 Meter weg ist." (`body-sm`, `ink-muted`). Darunter Fortschrittsbalken 8 px, `horizon` auf `horizon-soft`, rechts daneben Restzeit "0:14" (`mono` 16 px). Unten rechts Buttons "Überspringen" (Text-Button, `ink-muted`) und "In 5 Min. erinnern" (Rand).
+- Fertig: Feld in `pine-soft`, Animation "geschafft", Titel "Gut gemacht", Text "Weiter geht's in 20 Minuten." Schließt sich nach 4 Sekunden selbst.
+- Erscheint mit kurzem Einblenden von unten (200 ms), bei "Bewegung reduzieren" ohne Bewegung.
+
+### D4 Einstellungen (Fenster 560x640)
+
+Abschnitte: Rhythmus (Arbeitsintervall 15 bis 60 min, Standard 20; Pausenlänge 10 bis 60 s, Standard 20; Leerlauf zählt als Pause ab 5 min), Ruhezeiten (Von/Bis, Wochentage), Verhalten (Autostart, Erinnerung verschieben bei Vollbild-Apps, Ton an/aus), Darstellung (System/Hell/Dunkel), **Handy koppeln (optional)** mit Erklärung und Button "Koppeln" (öffnet QR-Code, Phase 2), Über Weitblick (Version, Eulen-Fakt, Lizenzen).
+
+## Handy
+
+### M1 Start (390x844 als Referenz)
+
+Grund `surface`, Padding `space-6`/`space-4`.
+
+1. Kopf: "Weitblick" (`title`, Display-Schrift) | Chip "Fokus".
+2. Ring 200 px, Strich 14 px, `pine` auf `pine-soft`, Eule 96 px (Frame "fokus") in der Mitte. Darunter "07:36" (`timer-sm`) und "bis zur nächsten Pause" (`body-sm`, `ink-muted`).
+3. Geräte-Karte: Standard (nicht gekoppelt): Handy-Icon, "Zählt auf diesem Handy", Unterzeile "Optional: PC koppeln für gemeinsame Zeit", Link "Koppeln". Gekoppelt: Monitor-Icon, "Mit deinem PC verbunden", "Bildschirmzeit von PC und Handy zusammen", Punkt in `pine`.
+4. Drei Kacheln: "14 Pausen", "2 übersprungen", "4:52 Std. Schirm".
+5. Karte "Pausen, letzte 7 Tage": 7 Balken, heute in `pine`, Rest `pine-soft`, Wochentagskürzel darunter.
+6. Untere Navigation (76 px): Heute, Statistik, Einstellungen (Linien-Icons 24 px, aktiv in `pine`).
+
+iOS zusätzlich: Hinweis-Karte, wenn Hintergrund-Erkennung nicht möglich ist: "Auf dem iPhone erinnert Weitblick in deinen aktiven Zeiten alle 20 Minuten." mit Link zu den aktiven Zeiten.
+
+### M2 Erinnerung (Systembenachrichtigung)
+
+- Titel "Zeit für Weitblick", Text abwechselnd aus dem Brand Book (z. B. "Die Eule schaut schon raus. Du auch? 20 Sekunden in die Ferne."), großes Bild: Eule "weitblick" (Android BigPicture/Large Icon, iOS Attachment).
+- Aktionen: "Pause starten" (öffnet M3), "In 5 Min. erinnern".
+
+### M3 Pause läuft
+
+Bottom Sheet oder Vollbild-Seite **in der App** (das Handy darf hier groß sein, man legt es ja weg): Grund `horizon-soft` (dunkel: Wert aus dem dunklen Theme), Eule 160 px mit zufälliger Animation, Restzeit `timer`, Fortschrittsbalken `horizon`, Text "Leg das Handy weg und schau aus dem Fenster." Danach "Gut gemacht" mit Animation "geschafft". Android zusätzlich: laufende Benachrichtigung mit Fortschritt, damit die Pause auch bei ausgeschaltetem Bildschirm zählt.
+
+### M4 Statistik
+
+Wochen- und Monatsansicht: Pausen gemacht/übersprungen pro Tag, aktive Bildschirmzeit, längste Serie ohne übersprungene Pause. Nur lokale Daten.
+
+### M5 Einstellungen
+
+Wie D4, angepasst: Rhythmus, aktive Zeiten (Pflicht auf iOS), Ruhezeiten, Benachrichtigungen (Ton, Vibration), Darstellung, **PC koppeln (optional)** mit QR-Scanner (Phase 2), Über Weitblick.
+
+### M6 Onboarding (3 Seiten)
+
+1. Eule "fokus": "Alle 20 Minuten 20 Sekunden in die Ferne. Das entlastet deine Augen."
+2. Eule "weitblick": "Eulen sind weitsichtig. Darum ist sie unser Maskottchen."
+3. Berechtigungen: Benachrichtigungen (und auf Android der Hinweis zur dauerhaften Benachrichtigung). Button "Los geht's". Kein Zwang zur Kopplung.

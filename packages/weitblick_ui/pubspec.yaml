@@ -1,0 +1,18 @@
+name: weitblick_ui
+description: Weitblick design tokens, light and dark theme, shared widgets and the owl sprite.
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  weitblick_core: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
