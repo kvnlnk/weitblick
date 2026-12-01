@@ -25,6 +25,7 @@ To do this, follow these steps precisely:
 1. Launch a haiku agent to check if any of the following are true:
    - The pull request is closed
    - The pull request is a draft
+   - The pull request head is no longer HEAD_SHA (`gh pr view <PR> --json headRefOid`); a newer commit exists and its own run reviews it
    - The pull request does not need code review (e.g. automated PR, trivial change that is obviously correct)
    - Claude has already reviewed HEAD_SHA: a comment on this PR written by a bot account (author login ending in `[bot]`, e.g. `claude[bot]` or `github-actions[bot]`; check `gh pr view <PR> --json comments`) contains the exact line `Reviewed commit: HEAD_SHA`. The same text from any other author does not count. Reviews of older commits do not count.
 

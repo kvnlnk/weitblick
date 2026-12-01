@@ -10,9 +10,10 @@ on:
     #   - "src/**/*.js"
     #   - "src/**/*.jsx"
 
-# One review per PR at a time; a new push cancels the review of the older commit.
+# Only duplicate runs for the same head commit cancel each other. Runs for older commits
+# stop on their own (see the stale-head check in .claude/commands/pr-review.md).
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}
+  group: claude-review-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
   cancel-in-progress: true
 
 jobs:
