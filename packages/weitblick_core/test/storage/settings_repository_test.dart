@@ -54,6 +54,18 @@ void main() {
   group('file format', () {
     File settingsFile() => File('${dir.path}/settings.json');
 
+    test('a corrupt file that cannot be backed up still yields the defaults', () async {
+      await settingsFile().writeAsString('not json');
+      // A read-only directory makes the backup rename fail.
+      await Process.run('chmod', ['555', dir.path]);
+      addTearDown(() => Process.run('chmod', ['755', dir.path]));
+      final logs = <String>[];
+
+      expect(await JsonSettingsRepository(dir, log: logs.add).load(), const WeitblickSettings());
+      expect(settingsFile().readAsStringSync(), 'not json');
+      expect(logs.single, contains('could not back it up'));
+    }, testOn: 'posix');
+
     test('the file carries the schema version', () async {
       await JsonSettingsRepository(dir).save(const WeitblickSettings());
       final json = jsonDecode(await settingsFile().readAsString()) as Map<String, Object?>;

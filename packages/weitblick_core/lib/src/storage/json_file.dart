@@ -53,8 +53,12 @@ Future<T?> readVersionedJson<T>(
     return decode(json);
   } on Object catch (error) {
     final backup = File('${file.path}.corrupt-${clock.now().millisecondsSinceEpoch}');
-    await file.rename(backup.path);
-    log?.call('Could not read ${file.path} ($error); moved it to ${backup.path}.');
+    try {
+      await file.rename(backup.path);
+      log?.call('Could not read ${file.path} ($error); moved it to ${backup.path}.');
+    } on FileSystemException catch (renameError) {
+      log?.call('Could not read ${file.path} ($error) and could not back it up ($renameError).');
+    }
     return null;
   }
 }
