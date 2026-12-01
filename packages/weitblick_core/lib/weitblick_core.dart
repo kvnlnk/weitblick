@@ -3,6 +3,7 @@ library;
 
 export 'src/contracts/contracts.dart';
 export 'src/engine/default_break_engine.dart';
+export 'src/owl/owl.dart';
 export 'src/storage/json_settings_repository.dart';
 export 'src/storage/json_stats_repository.dart';
 export 'src/storage/weitblick_storage.dart';
