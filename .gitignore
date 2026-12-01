@@ -16,3 +16,7 @@ coverage/
 
 # Golden test failure images
 **/failures/
+
+# Impeccable: per-developer settings and runtime files
+.impeccable/config.local.json
+.impeccable/hook.cache.json
