@@ -7,6 +7,8 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  dbus: ^0.8.1
+  ffi: ^2.2.0
   weitblick_core: any
 
 dev_dependencies:

@@ -1,0 +1,102 @@
+import 'package:dbus/dbus.dart';
+import 'package:weitblick_desktop_platform/src/probes.dart';
+
+/// Idle time from GNOME's `org.gnome.Mutter.IdleMonitor` (works on Wayland and X11).
+final class MutterIdleProbe implements IdleProbe {
+  /// Creates the probe on the session bus.
+  new(this._client);
+
+  final DBusClient _client;
+
+  @override
+  String get name => 'gnome-mutter';
+
+  @override
+  Future<Duration?> idleTime() async {
+    final reply = await _call(
+      _client,
+      destination: 'org.gnome.Mutter.IdleMonitor',
+      path: '/org/gnome/Mutter/IdleMonitor/Core',
+      interface: 'org.gnome.Mutter.IdleMonitor',
+      method: 'GetIdletime',
+      signature: 't',
+    );
+    return reply == null ? null : Duration(milliseconds: reply.asUint64());
+  }
+}
+
+/// Idle time from `org.freedesktop.ScreenSaver.GetSessionIdleTime` (KDE Plasma).
+///
+/// GNOME answers this method with `NotSupported`, which makes the probe unavailable.
+final class ScreenSaverIdleProbe implements IdleProbe {
+  /// Creates the probe on the session bus.
+  new(this._client);
+
+  final DBusClient _client;
+
+  @override
+  String get name => 'freedesktop-screensaver';
+
+  @override
+  Future<Duration?> idleTime() async {
+    final reply = await _call(
+      _client,
+      destination: 'org.freedesktop.ScreenSaver',
+      path: '/org/freedesktop/ScreenSaver',
+      interface: 'org.freedesktop.ScreenSaver',
+      method: 'GetSessionIdleTime',
+      signature: 'u',
+    );
+    // The specification defines the value in seconds.
+    return reply == null ? null : Duration(seconds: reply.asUint32());
+  }
+}
+
+/// Lock state from systemd-logind (`LockedHint` of the caller's session).
+final class LogindLockProbe implements LockProbe {
+  /// Creates the probe on the system bus.
+  new(this._client);
+
+  final DBusClient _client;
+
+  @override
+  String get name => 'logind';
+
+  @override
+  Future<bool?> isLocked() async {
+    try {
+      final value = await DBusRemoteObject(
+        _client,
+        name: 'org.freedesktop.login1',
+        path: DBusObjectPath('/org/freedesktop/login1/session/auto'),
+      ).getProperty('org.freedesktop.login1.Session', 'LockedHint', signature: DBusSignature('b'));
+      return value.asBoolean();
+    } on Exception {
+      // Service missing, method unsupported, wrong signature or no bus at all.
+      return null;
+    }
+  }
+}
+
+/// Calls a method that returns a single value; `null` on any D-Bus error.
+Future<DBusValue?> _call(
+  DBusClient client, {
+  required String destination,
+  required String path,
+  required String interface,
+  required String method,
+  required String signature,
+}) async {
+  try {
+    final response = await client.callMethod(
+      destination: destination,
+      path: DBusObjectPath(path),
+      interface: interface,
+      name: method,
+      replySignature: DBusSignature(signature),
+    );
+    return response.values.single;
+  } on Exception {
+    return null;
+  }
+}

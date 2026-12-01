@@ -1,4 +1,7 @@
 /// Idle and lock detection for Weitblick on Linux and Windows.
-///
-/// Filled in by T04 (`DesktopActivitySource`).
 library;
+
+export 'src/dbus_probes.dart';
+export 'src/linux_activity_source.dart';
+export 'src/probes.dart';
+export 'src/x11_idle_probe.dart';
