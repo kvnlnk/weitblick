@@ -16,7 +16,7 @@
 //   assets/icons/tray/<theme>/                    tray icons, theme light or dark
 //     weitblick-tray-focus-<k>-<size>.png         ring filled k/8 (k = 0..7), owl "focus"
 //     weitblick-tray-break-<size>.png             full ring in horizon, owl "far"
-//     weitblick-tray-paused-<size>.png            empty ring (track only), owl "blink"
+//     weitblick-tray-paused-<size>.png            empty dashed track, owl "blink"
 //     weitblick-tray-<state>.ico                  16, 24 and 32 px in one file
 //   assets/icons/app/                             app icons
 //     weitblick-app-icon-1024.png                 rounded icon with alpha (copy of the source)
@@ -30,6 +30,7 @@
 // The output is deterministic: running it twice yields identical bytes.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
@@ -110,17 +111,19 @@ void _writeTrayIcons(
     final pine = tokens.color('pine', theme);
     final horizon = tokens.color('horizon', theme);
 
-    final states = <String, ({int filled, int ring, int frame})>{
+    // Paused gets a dashed track, so its outline differs from focus-0 (the
+    // closed eyes alone are two pixels at 24 px).
+    final states = <String, ({int filled, int ring, int frame, bool dashed})>{
       for (var k = 0; k < _ringSteps; k++)
-        'focus-$k': (filled: k, ring: pine, frame: poses['focus']!),
-      'break': (filled: _ringSteps, ring: horizon, frame: poses['far']!),
-      'paused': (filled: 0, ring: pine, frame: poses['blink']!),
+        'focus-$k': (filled: k, ring: pine, frame: poses['focus']!, dashed: false),
+      'break': (filled: _ringSteps, ring: horizon, frame: poses['far']!, dashed: false),
+      'paused': (filled: 0, ring: pine, frame: poses['blink']!, dashed: true),
     };
 
     for (final MapEntry(key: state, value: s) in states.entries) {
       final pngs = <int, Uint8List>{};
       for (final size in _traySizes) {
-        final icon = _trayIcon(size, sprite, s.frame, s.filled, s.ring, track);
+        final icon = _trayIcon(size, sprite, s.frame, s.filled, s.ring, track, dashed: s.dashed);
         final png = icon.encode();
         pngs[size] = png;
         write('$_trayDir/$theme/weitblick-tray-$state-$size.png', png);
@@ -132,11 +135,20 @@ void _writeTrayIcons(
 
 /// One tray icon: a ring at the edge, filled [filled] eighths clockwise from
 /// 12 o'clock in [ringColor] on [trackColor], with the owl frame on top.
+/// A [dashed] track is drawn in 8 dashes of 1/16 turn with gaps between.
 ///
 /// The owl is drawn 1:1 from the sprite (pixel-exact) at 24 and 32 px. At
 /// 16 px there is no room for a 16 px owl inside a ring, so the owl is reduced
 /// to 8 px by averaging 2x2 blocks (an integer factor).
-_Rgba _trayIcon(int size, _Rgba sprite, int frame, int filled, int ringColor, int trackColor) {
+_Rgba _trayIcon(
+  int size,
+  _Rgba sprite,
+  int frame,
+  int filled,
+  int ringColor,
+  int trackColor, {
+  bool dashed = false,
+}) {
   final icon = _Rgba(size, size);
   final stroke = size >= 32 ? 3 : 2;
   final outer = size / 2;
@@ -154,7 +166,7 @@ _Rgba _trayIcon(int size, _Rgba sprite, int frame, int filled, int ringColor, in
           if (d2 > outer * outer || d2 < inner * inner) continue;
           if (_octant(dx, -dy) < filled) {
             ring++;
-          } else {
+          } else if (!dashed || _sixteenth(dx, -dy).isEven) {
             track++;
           }
         }
@@ -185,6 +197,20 @@ int _octant(double u, double v) {
   }
   if (v <= 0) return au < av ? 4 : 5;
   return au > av ? 6 : 7;
+}
+
+/// Clockwise sixteenth (0..15) from 12 o'clock of the vector ([u] right, [v] up).
+///
+/// Splits each octant at 22.5 degrees with `tan(22.5°) = sqrt(2) - 1`; only
+/// correctly rounded operations, so the result is exact on every platform.
+int _sixteenth(double u, double v) {
+  final octant = _octant(u, v);
+  final au = u.abs();
+  final av = v.abs();
+  final nearAxis = math.min(au, av) < math.max(au, av) * (math.sqrt(2) - 1);
+  // Even octants start at an axis, odd ones at a diagonal.
+  final second = octant.isEven ? !nearAxis : nearAxis;
+  return octant * 2 + (second ? 1 : 0);
 }
 
 /// Sprite indices of the still poses: the first plain frame per eye state.
