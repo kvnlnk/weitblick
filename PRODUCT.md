@@ -1,0 +1,85 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+adaptive
+
+One Flutter codebase: tray app for Linux and Windows, app for Android and iOS. The Weitblick brand
+language (tokens, owl, voice) is the same everywhere; each OS keeps its native conventions for the
+tray/menu bar, windows, notifications and system settings (theme, reduced motion, text size).
+
+## Users
+
+People who spend many hours a day at a screen: office work, study, home office. They are in the
+middle of focused work and do not want to be interrupted more than necessary. Many use the desktop
+app in the evening, so the dark theme matters as much as the light one.
+
+## Product Purpose
+
+Weitblick reminds you of the 20-20-20 rule: every 20 minutes of screen time, look at something about
+6 meters away for 20 seconds. Success means the user actually takes these short breaks, day after
+day, without feeling nagged or guilty, and keeps the app running because it stays out of the way.
+
+## Positioning
+
+A quiet companion, not a coach. For 20 minutes the app is almost invisible (a small ring in the
+tray); the break is a small card in the corner, never a full-screen block, and it never takes the
+keyboard focus, so work continues. A pixel owl, which is far-sighted by nature, models the break
+by looking into the distance.
+
+## Operating Context
+
+- Desktop: tray icon with an 8-step progress ring, popover from the tray, break card bottom right,
+  settings window. Linux runs under XWayland so the card can be placed and kept on top.
+- Phone: reminder via notification, break screen, statistics.
+- Screen time is measured per device (idle and lock detection on desktop, screen activity on phone).
+- Desktop and phone each work completely on their own. Pairing PC and phone (shared screen time,
+  reminder on the device in use) is optional and comes later (phase 2).
+
+## Capabilities and Constraints
+
+- Free and open source, distributed via GitHub releases (AppImage first, Windows installer and
+  mobile packages later).
+- Offline and private: no analytics, no tracking, no own server. Without pairing, all data stays
+  on the device; optional pairing only exchanges data between the user's own devices.
+  Fonts are bundled, never loaded at runtime.
+- German UI, addressing the user as "Du", via ARB files so English can be added later.
+- Interval, break length, snooze, quiet hours, autostart and theme are user settings; the app
+  follows the system theme by default.
+- Phases: A Linux desktop, B Windows, C Android, D iOS, E optional pairing (see `TASKS.md`).
+
+## Brand Commitments
+
+- Name and claim: **Weitblick**, "20 Minuten Fokus. 20 Sekunden Horizont."
+- Voice: short, friendly, German, "Du". No exclamation cascades, no guilt, no health pathos.
+  Buttons start with a verb. Skipped breaks are "kein Problem".
+- Two states carry the brand: focus (`pine`, calm, nearly invisible) and break (`horizon` amber,
+  only while a break is due or running).
+- The pixel owl (`design/mascot/`) is the face of the app: silent, no speech bubbles, no name in the
+  UI; always pixel-exact with integer scaling, never recolored or rotated.
+- Source of truth for visuals: `design/brand-book.md`, `design/screens.md`, `design/tokens.json`.
+
+## Evidence on Hand
+
+- Brand book, screen descriptions D1–D4 and mobile screens, design tokens: `design/`.
+- Owl sprite sheet, animations JSON, static SVGs, GIFs and app icon: `design/mascot/`.
+- Generated tray and app icons: `assets/icons/`.
+- No users, testimonials, store listings or usage numbers exist yet; do not invent any.
+
+## Product Principles
+
+1. Stay out of the way: invisible during focus, never steal focus or block the screen.
+2. The break must be unmistakable: amber appears only for the break, so it keeps its signal.
+3. Encourage, never blame: every text works for someone who just skipped three breaks.
+4. Each device stands alone: pairing is a bonus, never a requirement.
+5. Private by default: nothing leaves the device unless the user pairs their own devices.
+
+## Accessibility & Inclusion
+
+- All text pairs reach at least 4.5:1 contrast in both themes; minimum text size 13 px.
+- Focus and break differ in brightness, not only hue, for color-vision deficiencies.
+- Respect "reduce motion": the owl shows a static frame instead of animating.
+- Semantics labels for icon buttons and the owl; touch targets at least 44 px.
+- Typefaces chosen for legibility (Atkinson Hyperlegible Next/Mono).
