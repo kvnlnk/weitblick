@@ -87,6 +87,52 @@ void main() {
       expect(h.tray.labels, contains('Pause jetzt'));
     });
 
+    test('the menu offers skip and snooze during a break, reachable without the card', () async {
+      final h = Harness();
+      await h.start();
+      await h.work(interval);
+      expect(h.controller.state.phase, EnginePhase.inBreak);
+      expect(h.tray.labels, [
+        'Weitblick öffnen',
+        '---',
+        'Überspringen',
+        'In 5 Min. erinnern',
+        '1 Stunde pausieren',
+        'Bis morgen pausieren',
+        '---',
+        'Einstellungen',
+        'Beenden',
+      ]);
+
+      h.tray.click('Überspringen');
+      await h.settle();
+      expect(h.stats.breaks.single.outcome, BreakOutcome.skipped);
+      expect(h.window.visible, WindowMode.hidden);
+      expect(h.tray.labels, contains('Pause jetzt'), reason: 'back to the focus menu');
+      expect(h.tray.labels, isNot(contains('Überspringen')));
+    });
+
+    test('snooze from the menu postpones the break', () async {
+      final h = Harness();
+      await h.start();
+      await h.work(interval);
+      h.tray.click('In 5 Min. erinnern');
+      await h.settle();
+      expect(h.controller.state.phase, EnginePhase.focusing);
+      expect(h.controller.state.worked, interval - const Duration(minutes: 5));
+    });
+
+    test('resting keeps the focus menu', () async {
+      final h = Harness();
+      await h.start();
+      final focusMenu = h.tray.labels;
+      h.source.emitState(ActivityState.locked);
+      h.clock.advance(const Duration(seconds: 5));
+      await h.settle();
+      expect(h.controller.state.phase, EnginePhase.resting);
+      expect(h.tray.labels, focusMenu);
+    });
+
     test('does not resend an unchanged icon and tooltip', () async {
       final h = Harness();
       await h.start();

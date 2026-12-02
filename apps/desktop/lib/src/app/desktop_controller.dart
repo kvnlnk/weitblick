@@ -72,7 +72,7 @@ final class DesktopController extends ChangeNotifier {
   DayStats _today;
   Brightness _platformBrightness;
   TrayView? _trayView;
-  bool? _menuPaused;
+  _MenuVariant? _menuVariant;
   bool _hadCard = false;
   bool _disposed = false;
 
@@ -291,20 +291,28 @@ final class DesktopController extends ChangeNotifier {
       _trayView = view;
       await _tray.update(iconAsset: view.iconAsset, tooltip: view.tooltip);
     }
-    final paused = state.phase == EnginePhase.paused;
-    if (paused != _menuPaused) {
-      _menuPaused = paused;
-      await _tray.setMenu(_menu(paused: paused));
+    final variant = switch (state.phase) {
+      EnginePhase.inBreak => _MenuVariant.inBreak,
+      EnginePhase.paused => _MenuVariant.paused,
+      EnginePhase.focusing || EnginePhase.resting || EnginePhase.quietHours => _MenuVariant.focus,
+    };
+    if (variant != _menuVariant) {
+      _menuVariant = variant;
+      await _tray.setMenu(_menu(variant));
     }
   }
 
-  List<TrayMenuEntry> _menu({required bool paused}) => [
+  /// The context menu. During a break it carries the card's actions, because
+  /// the card never takes the keyboard focus: the menu is the way to skip or
+  /// snooze without the mouse.
+  List<TrayMenuEntry> _menu(_MenuVariant variant) => [
     TrayMenuEntry(l10n.trayOpen, () => unawaited(openPopover())),
     const TrayMenuEntry.separator(),
-    if (paused)
-      TrayMenuEntry(l10n.trayResume, resume)
-    else
-      TrayMenuEntry(l10n.trayBreakNow, startBreakNow),
+    ...switch (variant) {
+      _MenuVariant.focus => [TrayMenuEntry(l10n.trayBreakNow, startBreakNow)],
+      _MenuVariant.inBreak => [TrayMenuEntry(l10n.skip, skip), TrayMenuEntry(l10n.snooze, snooze)],
+      _MenuVariant.paused => [TrayMenuEntry(l10n.trayResume, resume)],
+    },
     TrayMenuEntry(l10n.trayPauseHour, pauseOneHour),
     TrayMenuEntry(l10n.trayPauseTomorrow, pauseUntilTomorrow),
     const TrayMenuEntry.separator(),
@@ -314,3 +322,6 @@ final class DesktopController extends ChangeNotifier {
 
   static DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 }
+
+/// Which actions the tray menu offers.
+enum _MenuVariant { focus, inBreak, paused }
