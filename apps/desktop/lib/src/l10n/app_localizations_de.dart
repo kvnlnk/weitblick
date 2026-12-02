@@ -267,9 +267,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gekoppelt zählt die Bildschirmzeit von PC und Handy zusammen. Weitblick funktioniert auch ohne.';
 
   @override
-  String get pairingButton => 'Koppeln';
-
-  @override
   String get comingSoon => 'kommt bald';
 
   @override
@@ -298,6 +295,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutBackendNone => 'nicht verfügbar';
+
+  @override
+  String get aboutTechnicalDetails => 'Technische Details';
+
+  @override
+  String get aboutIdleMissing =>
+      'Weitblick merkt nicht, wenn du nicht am Rechner bist, und zählt weiter.';
+
+  @override
+  String get aboutLockMissing => 'Weitblick merkt nicht, wenn du den Bildschirm sperrst.';
 
   @override
   String get aboutLicenses => 'Lizenzen anzeigen';

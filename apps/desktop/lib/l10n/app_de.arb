@@ -201,8 +201,6 @@
   "@sectionPairing": {"description": "Settings section."},
   "pairingBody": "Gekoppelt zählt die Bildschirmzeit von PC und Handy zusammen. Weitblick funktioniert auch ohne.",
   "@pairingBody": {"description": "Settings: explains pairing."},
-  "pairingButton": "Koppeln",
-  "@pairingButton": {"description": "Button: pair a phone."},
   "comingSoon": "kommt bald",
   "@comingSoon": {"description": "Hint: feature arrives later."},
   "sectionAbout": "Über Weitblick",
@@ -228,6 +226,12 @@
   },
   "aboutBackendNone": "nicht verfügbar",
   "@aboutBackendNone": {"description": "No backend answers."},
+  "aboutTechnicalDetails": "Technische Details",
+  "@aboutTechnicalDetails": {"description": "Collapsible row with the idle and lock backends."},
+  "aboutIdleMissing": "Weitblick merkt nicht, wenn du nicht am Rechner bist, und zählt weiter.",
+  "@aboutIdleMissing": {"description": "Consequence when no idle backend answers."},
+  "aboutLockMissing": "Weitblick merkt nicht, wenn du den Bildschirm sperrst.",
+  "@aboutLockMissing": {"description": "Consequence when no lock backend answers."},
   "aboutLicenses": "Lizenzen anzeigen",
   "@aboutLicenses": {"description": "Button: show licenses."}
 }

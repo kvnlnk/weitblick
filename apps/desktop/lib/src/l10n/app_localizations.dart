@@ -572,12 +572,6 @@ abstract class AppLocalizations {
   /// **'Gekoppelt zählt die Bildschirmzeit von PC und Handy zusammen. Weitblick funktioniert auch ohne.'**
   String get pairingBody;
 
-  /// Button: pair a phone.
-  ///
-  /// In de, this message translates to:
-  /// **'Koppeln'**
-  String get pairingButton;
-
   /// Hint: feature arrives later.
   ///
   /// In de, this message translates to:
@@ -625,6 +619,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'nicht verfügbar'**
   String get aboutBackendNone;
+
+  /// Collapsible row with the idle and lock backends.
+  ///
+  /// In de, this message translates to:
+  /// **'Technische Details'**
+  String get aboutTechnicalDetails;
+
+  /// Consequence when no idle backend answers.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitblick merkt nicht, wenn du nicht am Rechner bist, und zählt weiter.'**
+  String get aboutIdleMissing;
+
+  /// Consequence when no lock backend answers.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitblick merkt nicht, wenn du den Bildschirm sperrst.'**
+  String get aboutLockMissing;
 
   /// Button: show licenses.
   ///

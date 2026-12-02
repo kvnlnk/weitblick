@@ -63,13 +63,11 @@ void main() {
       'Hell',
       'Dunkel',
       'Handy koppeln (optional)',
-      'Koppeln',
       'kommt bald',
       'Über Weitblick',
       'Version 0.1.0',
       'Eulen sind weitsichtig. Darum ist sie unser Maskottchen.',
-      'Leerlauf-Erkennung: GNOME Mutter',
-      'Sperr-Erkennung: nicht verfügbar',
+      'Technische Details',
       'Lizenzen anzeigen',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
@@ -77,12 +75,38 @@ void main() {
     expect(find.byType(Slider), findsNWidgets(3));
   });
 
-  testWidgets('pairing is visible but not available yet', (tester) async {
+  testWidgets('pairing is explained, with no dead button', (tester) async {
     await pumpSettings(tester);
-    final button = tester.widget<OutlinedButton>(
-      find.ancestor(of: find.text('Koppeln'), matching: find.byType(OutlinedButton)),
-    );
-    expect(button.onPressed, isNull);
+    expect(find.text('kommt bald'), findsOneWidget);
+    expect(find.text('Koppeln'), findsNothing);
+  });
+
+  testWidgets('section titles stand out from the values', (tester) async {
+    await pumpSettings(tester);
+    final title = tester.widget<Text>(find.text('Rhythmus'));
+    expect(title.style!.fontSize, WeitblickTextStyles.heading.fontSize);
+    expect(title.style!.fontFamily, WeitblickTextStyles.heading.fontFamily);
+  });
+
+  testWidgets('backend names sit in "Technische Details", gaps in plain words', (tester) async {
+    await pumpSettings(tester);
+    // Lock detection is missing in this sample: say what that means.
+    expect(find.text('Weitblick merkt nicht, wenn du den Bildschirm sperrst.'), findsOneWidget);
+    expect(find.text('Leerlauf-Erkennung: GNOME Mutter'), findsNothing, reason: 'collapsed');
+
+    await tester.tap(find.text('Technische Details'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leerlauf-Erkennung: GNOME Mutter'), findsOneWidget);
+    expect(find.text('Sperr-Erkennung: nicht verfügbar'), findsOneWidget);
+  });
+
+  testWidgets('the licenses link starts flush with the text above it', (tester) async {
+    await pumpSettings(tester);
+    final text = tester.getRect(find.text('Version 0.1.0'));
+    final owl = tester.getRect(find.byType(OwlSprite));
+    final link = tester.getRect(find.text('Lizenzen anzeigen'));
+    expect(link.left, moreOrLessEquals(owl.left, epsilon: 0.5));
+    expect(text.left, greaterThan(link.left));
   });
 
   testWidgets('switches save at once', (tester) async {
@@ -123,6 +147,21 @@ void main() {
     await tester.tap(find.text('So'));
     await tester.pump();
     expect(saved.last.quietHours.single.weekdays, {1, 2, 3, 4, 5, 6});
+  });
+
+  testWidgets('quiet hours: the last weekday cannot be deselected', (tester) async {
+    final saved = await pumpSettings(
+      tester,
+      const WeitblickSettings(
+        quietHours: [
+          TimeWindow(start: DayTime(22, 0), end: DayTime(7, 0), weekdays: {7}),
+        ],
+      ),
+    );
+    await tester.tap(find.text('So'));
+    await tester.pump();
+    expect(saved, isEmpty, reason: 'quiet hours without a day would never apply');
+    expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'So')).selected, isTrue);
   });
 
   testWidgets('weekday chips are at least 44 px high', (tester) async {

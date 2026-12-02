@@ -8,6 +8,9 @@ enum WeitblickLineIconShape {
 
   /// A desktop monitor.
   monitor,
+
+  /// A chevron pointing down (expand; rotate it by half a turn for collapse).
+  chevronDown,
 }
 
 /// A 24 px line icon in the brand style: 1.75 px stroke, round caps, current icon color.
@@ -68,6 +71,14 @@ class _LineIconPainter extends CustomPainter {
           ..drawRRect(RRect.fromLTRBR(2.5, 3.5, 21.5, 16, const Radius.circular(2)), paint)
           ..drawLine(const Offset(8, 20.5), const Offset(16, 20.5), paint)
           ..drawLine(const Offset(12, 16), const Offset(12, 20.5), paint);
+      case WeitblickLineIconShape.chevronDown:
+        canvas.drawPath(
+          Path()
+            ..moveTo(6, 9)
+            ..lineTo(12, 15)
+            ..lineTo(18, 9),
+          paint,
+        );
     }
   }
 
