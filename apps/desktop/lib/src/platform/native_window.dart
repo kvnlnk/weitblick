@@ -1,0 +1,109 @@
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:screen_retriever/screen_retriever.dart';
+import 'package:weitblick_desktop/src/platform/ports.dart';
+import 'package:weitblick_desktop/src/platform/runner_channel.dart';
+import 'package:weitblick_desktop/src/platform/window_placement.dart';
+import 'package:weitblick_desktop/src/ui/window_sizes.dart';
+import 'package:window_manager/window_manager.dart';
+
+/// [WindowPort] on `window_manager` and `screen_retriever` (both nativeapi)
+/// plus the runner channel for the frame.
+///
+/// On Linux the app runs under X11/XWayland (`GDK_BACKEND=x11`, set in
+/// `linux/runner/main.cc`): only there may a window place itself and stay on
+/// top. The break card is a notification window and unfocusable before it is
+/// shown, which maps it without activation (`gtk_window_set_accept_focus` and
+/// `gtk_window_set_focus_on_map` off), so typing goes on in the focused app.
+///
+/// The frame is switched by the runner (`configureWindow`), not by nativeapi's
+/// frameless mode: that one turns the window into a client-side decorated
+/// window with a 132 px shadow gutter (`_GTK_FRAME_EXTENTS`), and on GNOME a
+/// dark translucent area then showed behind the transparent card margin.
+final class NativeWindowPort implements WindowPort {
+  /// Wraps the app's [window].
+  new(this._window, this._runner, {PanelEdge? fallbackEdge})
+    : _fallbackEdge = fallbackEdge ?? _guessPanelEdge(Platform.environment);
+
+  /// The port for the app's own window, or `null` if nativeapi cannot find it.
+  static NativeWindowPort? current(MethodChannelRunner runner) {
+    final window = WindowManager.instance.getCurrent();
+    return window == null ? null : NativeWindowPort(window, runner);
+  }
+
+  final Window _window;
+  final MethodChannelRunner _runner;
+  final PanelEdge _fallbackEdge;
+  WindowMode _mode = WindowMode.hidden;
+
+  /// GNOME has its panel at the top, most other desktops at the bottom.
+  static PanelEdge _guessPanelEdge(Map<String, String> env) {
+    final desktop = env['XDG_CURRENT_DESKTOP']?.toUpperCase() ?? '';
+    return desktop.contains('GNOME') || desktop.contains('UNITY')
+        ? PanelEdge.top
+        : PanelEdge.bottom;
+  }
+
+  @override
+  Future<PanelEdge> show(WindowMode mode, {required String title}) async {
+    final w = _window;
+    final framed = mode == WindowMode.settings;
+    // Frame, window type and focus policy change reliably only while unmapped.
+    if (mode != _mode) {
+      if (w.isVisible) w.hide();
+      await _runner.configureWindow(decorated: framed, notification: mode == WindowMode.card);
+    }
+    _mode = mode;
+
+    final (display, work) = _primaryDisplay();
+    final size = WindowSizes.of(mode);
+    var edge = _fallbackEdge;
+    final Rect bounds;
+    switch (mode) {
+      case WindowMode.popover || WindowMode.hidden:
+        final placement = WindowPlacement.popover(size, display, work, fallback: _fallbackEdge);
+        edge = placement.edge;
+        bounds = placement.bounds;
+      case WindowMode.card:
+        bounds = WindowPlacement.card(size, work);
+      case WindowMode.settings:
+        bounds = WindowPlacement.centered(size, work);
+    }
+
+    w
+      ..title = title
+      ..isResizable = framed
+      ..isVisibleInTaskbar = framed
+      ..isAlwaysOnTop = !framed
+      ..isVisibleOnAllWorkspaces = mode == WindowMode.card
+      ..isFocusable = mode != WindowMode.card
+      ..isNonActivating = mode == WindowMode.card
+      ..minimumSize = size.toNative()
+      ..bounds = bounds.toNative();
+
+    if (mode == WindowMode.card) {
+      w.showInactive();
+    } else {
+      w
+        ..show()
+        ..focus();
+    }
+    // Some window managers ignore the position of a window that was not mapped yet.
+    w.bounds = bounds.toNative();
+    return edge;
+  }
+
+  @override
+  Future<void> hide() async {
+    _mode = WindowMode.hidden;
+    _window.hide();
+  }
+
+  static (Rect display, Rect work) _primaryDisplay() {
+    final primary = DisplayManager.instance.getPrimary() ?? DisplayManager.instance.getAll().first;
+    final display = primary.position.toOffset() & primary.size.toSize();
+    final work = primary.workArea.toRect();
+    return (display, work.isEmpty ? display : work);
+  }
+}

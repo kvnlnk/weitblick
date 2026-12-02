@@ -1,0 +1,104 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+/// What the single app window currently shows.
+enum WindowMode {
+  /// Nothing; the app lives in the tray.
+  hidden,
+
+  /// The tray popover (D2), frameless, closes on focus loss.
+  popover,
+
+  /// The break card (D3), frameless, always on top, never takes the focus.
+  card,
+
+  /// The settings (D4), a normal decorated window.
+  settings,
+}
+
+/// Screen edge the popover is attached to (where the panel with the tray is).
+enum PanelEdge {
+  /// Panel at the top (GNOME).
+  top,
+
+  /// Panel at the bottom (KDE, Windows).
+  bottom,
+}
+
+/// One entry of the tray context menu.
+@immutable
+final class TrayMenuEntry {
+  /// A clickable entry.
+  const new(this.label, this.onSelected);
+
+  /// A separator line.
+  const new separator() : label = null, onSelected = null;
+
+  /// Visible text, `null` for a separator.
+  final String? label;
+
+  /// Called when the entry is clicked.
+  final VoidCallback? onSelected;
+
+  /// Whether this is a separator.
+  bool get isSeparator => label == null;
+}
+
+/// The tray icon (D1).
+abstract interface class TrayPort {
+  /// Whether the desktop can show tray icons at all (GNOME needs the
+  /// AppIndicator extension).
+  bool get isSupported;
+
+  /// Shows the icon from the asset [iconAsset] with [tooltip].
+  Future<void> update({required String iconAsset, required String tooltip});
+
+  /// Replaces the context menu.
+  Future<void> setMenu(List<TrayMenuEntry> entries);
+
+  /// Removes the icon.
+  Future<void> dispose();
+}
+
+/// The single app window.
+abstract interface class WindowPort {
+  /// Configures the window for [mode] and shows it at the right place.
+  ///
+  /// [title] is the window title (only visible in [WindowMode.settings]).
+  /// Returns the panel edge the popover was attached to.
+  Future<PanelEdge> show(WindowMode mode, {required String title});
+
+  /// Hides the window.
+  Future<void> hide();
+}
+
+/// Starting the app with the user session.
+abstract interface class AutostartPort {
+  /// Whether the app currently starts with the session.
+  Future<bool> isEnabled();
+
+  /// Turns starting with the session on or off.
+  Future<void> setEnabled({required bool enabled});
+}
+
+/// Events the native runner reports.
+enum RunnerEvent {
+  /// The app was started a second time; the running instance should show itself.
+  activated,
+
+  /// The user closed the window (title bar button, Alt+F4); it was hidden.
+  closeRequested,
+
+  /// The window lost the keyboard focus.
+  focusLost,
+}
+
+/// The native Linux runner (`linux/runner/my_application.cc`).
+abstract interface class RunnerPort {
+  /// Events from the runner (broadcast).
+  Stream<RunnerEvent> get events;
+
+  /// Plays the desktop's alert sound.
+  Future<void> beep();
+}
