@@ -11,10 +11,14 @@ import 'package:weitblick_ui/weitblick_ui.dart';
 import '../helpers/host.dart';
 import '../helpers/samples.dart';
 
-// Linux renderings of the desktop screens with the bundled fonts, at 1x and
+// Linux renderings of the desktop screens (target platform Linux) with the bundled fonts, at 1x and
 // at window size: `goldens/<screen>_<theme>.png`. Regenerate with
 // `flutter test --update-goldens test/ui/goldens_test.dart`.
 void main() {
+  // The windows render as on Linux (no soft shadow, desktop scroll behavior).
+  void linuxTest(String description, WidgetTesterCallback body) =>
+      testWidgets(description, body, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   late OwlAssets owl;
   setUpAll(() async => owl = await loadOwlAssetsForTest());
 
@@ -62,7 +66,7 @@ void main() {
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('popover focus, ${brightness.name}', (tester) async {
+    linuxTest('popover focus, ${brightness.name}', (tester) async {
       await fitted(
         tester,
         'popover_focus',
@@ -72,7 +76,7 @@ void main() {
       );
     });
 
-    testWidgets('popover paused, ${brightness.name}', (tester) async {
+    linuxTest('popover paused, ${brightness.name}', (tester) async {
       await fitted(
         tester,
         'popover_paused',
@@ -82,7 +86,7 @@ void main() {
       );
     });
 
-    testWidgets('popover break, ${brightness.name}', (tester) async {
+    linuxTest('popover break, ${brightness.name}', (tester) async {
       await fitted(
         tester,
         'popover_break',
@@ -92,7 +96,7 @@ void main() {
       );
     });
 
-    testWidgets('card running, ${brightness.name}', (tester) async {
+    linuxTest('card running, ${brightness.name}', (tester) async {
       await fitted(
         tester,
         'card_running',
@@ -102,7 +106,7 @@ void main() {
       );
     });
 
-    testWidgets('card done, ${brightness.name}', (tester) async {
+    linuxTest('card done, ${brightness.name}', (tester) async {
       await fitted(
         tester,
         'card_done',
@@ -112,7 +116,7 @@ void main() {
       );
     });
 
-    testWidgets('settings, ${brightness.name}', (tester) async {
+    linuxTest('settings, ${brightness.name}', (tester) async {
       await golden(
         tester,
         'settings',
@@ -124,7 +128,7 @@ void main() {
   }
 
   // Every section at once, taller than the real window, for the review.
-  testWidgets('settings, all sections', (tester) async {
+  linuxTest('settings, all sections', (tester) async {
     const size = Size(560, 1640);
     await golden(
       tester,
