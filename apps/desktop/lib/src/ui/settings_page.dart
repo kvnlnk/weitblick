@@ -261,7 +261,12 @@ class _SettingsPageState extends State<SettingsPage> {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          OwlSprite.pose(OwlPose.far, size: 40, assets: widget.owlAssets),
+          OwlSprite.pose(
+            OwlPose.far,
+            size: 40,
+            semanticLabel: l10n.owlLabel,
+            assets: widget.owlAssets,
+          ),
           const SizedBox(width: WeitblickSpacing.space3),
           Expanded(
             child: Column(

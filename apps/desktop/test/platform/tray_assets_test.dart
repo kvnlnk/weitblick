@@ -6,7 +6,8 @@ import 'package:weitblick_desktop/src/app/tray_view.dart';
 
 // assets/tray/ holds copies of the generated icons in assets/icons/tray/
 // (Flutter cannot bundle files from outside the package). Refresh them with
-//   cp ../../assets/icons/tray/{light,dark}/*.png assets/tray/{light,dark}/
+//   cp ../../assets/icons/tray/light/*.png assets/tray/light/
+//   cp ../../assets/icons/tray/dark/*.png assets/tray/dark/
 void main() {
   const source = '../../assets/icons/tray';
   const copy = 'assets/tray';
