@@ -22,6 +22,11 @@ abstract final class WindowSizes {
   /// First guess for the break card window (D3: 400 px card plus the margin).
   static const card = Size(BreakCard.width + 2 * SurfaceCard.shadowMargin, 232);
 
+  /// The part of a popover or card window of [window] size that takes
+  /// clicks: the card without the transparent shadow margin, so clicks there
+  /// reach the windows below.
+  static Rect inputRegion(Size window) => (Offset.zero & window).deflate(SurfaceCard.shadowMargin);
+
   /// The settings window (D4).
   static const Size settings = SettingsPage.windowSize;
 

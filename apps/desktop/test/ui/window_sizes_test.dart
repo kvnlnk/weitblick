@@ -100,6 +100,11 @@ void main() {
     expect(WindowSizes.card.width, BreakCard.width + 2 * SurfaceCard.shadowMargin);
   });
 
+  test('only the card itself takes clicks, not the transparent margin around it', () {
+    const window = Size(432, 162);
+    expect(WindowSizes.inputRegion(window), const Rect.fromLTWH(16, 16, 400, 130));
+  });
+
   test('settings window is 560x640 as in D4', () {
     expect(WindowSizes.of(WindowMode.settings), const Size(560, 640));
   });

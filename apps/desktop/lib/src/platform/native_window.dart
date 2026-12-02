@@ -17,6 +17,12 @@ import 'package:window_manager/window_manager.dart';
 /// shown, which maps it without activation (`gtk_window_set_accept_focus` and
 /// `gtk_window_set_focus_on_map` off), so typing goes on in the focused app.
 ///
+/// Popover and card windows are as large as their content plus the shadow
+/// margin; the runner limits their input region to the card
+/// ([WindowSizes.inputRegion]), so the transparent margin does not swallow
+/// clicks meant for the windows below (X11 delivers clicks on transparent
+/// pixels to the window).
+///
 /// The frame is switched by the runner (`configureWindow`), not by nativeapi's
 /// frameless mode: that one turns the window into a client-side decorated
 /// window with a 132 px shadow gutter (`_GTK_FRAME_EXTENTS`), and on GNOME a
@@ -80,6 +86,7 @@ final class NativeWindowPort implements WindowPort {
     }
     // Some window managers ignore the position of a window that was not mapped yet.
     w.bounds = bounds.toNative();
+    await _runner.setInputRegion(framed ? null : WindowSizes.inputRegion(size));
     return edge;
   }
 
@@ -95,6 +102,7 @@ final class NativeWindowPort implements WindowPort {
     _window
       ..minimumSize = whole.toNative()
       ..bounds = bounds.toNative();
+    await _runner.setInputRegion(WindowSizes.inputRegion(whole));
   }
 
   /// The hidden window keeps the popover's size.
