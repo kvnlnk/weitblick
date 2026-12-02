@@ -42,7 +42,8 @@ by looking into the distance.
 
 - Free and open source, distributed via GitHub releases (AppImage first, Windows installer and
   mobile packages later).
-- Offline and private: no analytics, no tracking, no own server. All data stays on the device.
+- Offline and private: no analytics, no tracking, no own server. Without pairing, all data stays
+  on the device; optional pairing only exchanges data between the user's own devices.
   Fonts are bundled, never loaded at runtime.
 - German UI, addressing the user as "Du", via ARB files so English can be added later.
 - Interval, break length, snooze, quiet hours, autostart and theme are user settings; the app
@@ -73,7 +74,7 @@ by looking into the distance.
 2. The break must be unmistakable: amber appears only for the break, so it keeps its signal.
 3. Encourage, never blame: every text works for someone who just skipped three breaks.
 4. Each device stands alone: pairing is a bonus, never a requirement.
-5. Private by default: nothing leaves the device.
+5. Private by default: nothing leaves the device unless the user pairs their own devices.
 
 ## Accessibility & Inclusion
 
