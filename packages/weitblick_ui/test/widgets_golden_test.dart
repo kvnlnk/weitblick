@@ -37,7 +37,7 @@ void main() {
       spacing: WeitblickSpacing.space3,
       children: [
         StatTile(value: '14', label: 'Pausen heute'),
-        StatTile(value: '4:52 h', label: 'Bildschirmzeit'),
+        StatTile(value: '4:52', unit: 'Std.', label: 'Bildschirmzeit'),
       ],
     ),
     size: const Size(360, 110),

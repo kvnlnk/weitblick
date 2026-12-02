@@ -5,10 +5,14 @@ import 'package:weitblick_ui/src/tokens.g.dart';
 /// A small tile with a number in mono and a label below, e.g. "14" / "Pausen heute".
 class StatTile extends StatelessWidget {
   /// Creates a tile.
-  const new({required this.value, required this.label, super.key});
+  const new({required this.value, required this.label, super.key, this.unit});
 
-  /// The number, already formatted (e.g. "14" or "4:52 h").
+  /// The number, already formatted (e.g. "14" or "4:52").
   final String value;
+
+  /// Optional unit after the number (e.g. "Std."), in the `label` style, so
+  /// only the digits are mono.
+  final String? unit;
 
   /// The caption below the number.
   final String label;
@@ -35,7 +39,21 @@ class StatTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(value, style: valueStyle.copyWith(color: colors.ink)),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: value,
+                      style: valueStyle.copyWith(color: colors.ink),
+                    ),
+                    if (unit case final unit?)
+                      TextSpan(
+                        text: ' $unit',
+                        style: WeitblickTextStyles.label.copyWith(color: colors.ink),
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(height: WeitblickSpacing.space1),
               Text(label, style: WeitblickTextStyles.label.copyWith(color: colors.inkMuted)),
             ],

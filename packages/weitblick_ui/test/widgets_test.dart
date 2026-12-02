@@ -75,6 +75,26 @@ void main() {
       expect(find.bySemanticsLabel('14\nPausen heute'), findsOneWidget);
       handle.dispose();
     });
+
+    testWidgets('shows a unit in the label style after the mono value', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themed(const StatTile(value: '4:52', unit: 'Std.', label: 'Bildschirmzeit')),
+      );
+      expect(find.bySemanticsLabel('4:52 Std.\nBildschirmzeit'), findsOneWidget);
+      final rich = tester.widget<RichText>(find.textContaining('4:52', findRichText: true)).text;
+      final spans = <TextSpan>[];
+      rich.visitChildren((span) {
+        if (span is TextSpan && span.text != null) spans.add(span);
+        return true;
+      });
+      expect(spans.first.text, '4:52');
+      expect(spans.first.style!.fontFamily, StatTile.valueStyle.fontFamily);
+      expect(spans.last.text, ' Std.');
+      expect(spans.last.style!.fontSize, WeitblickTextStyles.label.fontSize);
+      expect(spans.last.style!.fontFamily, WeitblickTextStyles.label.fontFamily);
+      handle.dispose();
+    });
   });
 
   group('WeitblickChip', () {
