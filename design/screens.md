@@ -8,25 +8,28 @@ Beschreibung der Mockups, nach denen gebaut wird. Eulen-Größen sind Vielfache 
 
 - 16 bzw. 24 px. Ring in `pine` (dunkles Theme: Wert aus `pine` dark) auf Track `pine-soft`, der sich über das Arbeitsintervall füllt. In der Mitte die Eule (Frame "focus").
 - Pause fällig: Ring und Eule wechseln auf "far", Ring in `horizon`.
-- Pausiert: Eule "blink", Ring leer.
-- Tooltip: "Weitblick: noch 07:36 bis zur Pause" bzw. "Weitblick ist pausiert bis 15:12".
-- Linksklick: Popover D2. Rechtsklick: Kontextmenü (Pause jetzt, 1 Stunde pausieren, Bis morgen pausieren, Einstellungen, Beenden).
+- Erinnerungen aus: Eule "blink", Ring leer mit gestricheltem Track, damit sich der Umriss vom leeren Fokus-Ring unterscheidet.
+- Tooltip: "Weitblick: noch 07:36 bis zur Pause" bzw. "Weitblick ist aus bis 15:12".
+- Linksklick: Popover D2. Rechtsklick: Kontextmenü je nach Zustand. Fokus (auch Erholung, Ruhezeit): Pause jetzt, 1 Stunde aus, Bis morgen aus. Pause läuft: Überspringen, In 5 Min. erinnern, 1 Stunde aus, Bis morgen aus (die Karte nimmt nie den Fokus, das Menü ist der Weg ohne Maus). Aus: Fortsetzen, 1 Stunde aus, Bis morgen aus. Darunter immer Einstellungen, Beenden.
 
 ### D2 Tray-Popover (340 px breit)
 
-Öffnet direkt über dem Tray-Icon. Karte `surface-raised`, Rand `line`, `radius-lg`, Padding `space-4`, Abstände `space-4`.
+Öffnet direkt über dem Tray-Icon. Karte `surface-raised`, Rand `line`, `radius-lg`, Padding `space-4`, Abstände `space-4`. Das Fenster ist so hoch wie sein Inhalt (auch bei großer Systemschrift); der transparente Rand um die Karte lässt Klicks durch.
 
 1. Kopf: Eule 40 px (Frame "focus") | "Weitblick" (`heading`) mit Unterzeile "Du bist im Fokus" (`body-sm`, `ink-muted`) | Chip "Fokus" (`label`, `pine-soft` Grund, `pine` Text, `radius-full`).
 2. Fortschritt: Feld `surface`, `radius-md`. Ring 112 px, Strich 10 px, `pine` auf `pine-soft`, Restzeit in der Mitte (`timer-sm`, "07:36"). Daneben "bis zur nächsten Pause" (`body`, fett) und "um 14:20 Uhr schaust du 20 Sekunden in die Ferne." (`body-sm`, `ink-muted`).
-3. Buttons untereinander, 44 px hoch, `radius-md`: "Pause jetzt starten" (primär, `pine`/`on-pine`), "Für 1 Stunde pausieren" (sekundär, Rand `line`).
-4. Zwei Kacheln: Zahl in `mono` 22 px + Beschriftung `label` `ink-muted`: "14 Pausen heute", "4:52 h Bildschirmzeit".
-5. Fußzeile: links Status der Kopplung **nur wenn gekoppelt** ("Handy verbunden" mit Punkt in `pine`), rechts Link "Einstellungen".
+3. Buttons untereinander, 44 px hoch, `radius-md`: "Pause jetzt starten" (primär, `pine`/`on-pine`), "Erinnerungen 1 Stunde aus" (sekundär, Rand `line`).
+4. Zwei Kacheln: Zahl in `mono` 22 px + Beschriftung `label` `ink-muted`: "14 Pausen heute", "4:52 Std. Bildschirmzeit" (nur die Ziffern in `mono`, die Einheit "Std." in `label`).
+5. Fußzeile: links Status der Kopplung **nur wenn gekoppelt** ("Handy verbunden" mit Punkt in `pine`), rechts Link "Einstellungen" (Text bündig mit der Inhaltskante).
 
-Zustände: pausiert (Ring leer, Text "Pausiert bis 15:12", Button "Fortsetzen"), Pause läuft (Restsekunden statt Minuten, Eule animiert).
+Zustände:
+
+- Aus (Erinnerungen ausgeschaltet): Chip "Aus", keine Unterzeile. Im leeren Ring die Uhrzeit, ab der Weitblick wieder erinnert ("15:12"), daneben "bis dahin keine Erinnerungen" und "Danach zählt Weitblick wieder mit." Button "Fortsetzen". Die Uhrzeit steht nur einmal da.
+- Pause läuft: Restsekunden statt Minuten in `horizon`, Eule animiert, Unterzeile "Die Eule schaut schon raus." Wie auf der Karte D3 nur "Überspringen" als Text-Button, der Countdown führt.
 
 ### D3 Pausen-Karte (kein Vollbild)
 
-Erscheint unten rechts über der Taskleiste, 400 px breit, immer im Vordergrund, **nimmt nie den Tastaturfokus**. Karte `surface-raised`, Rand `line`, `radius-lg`, Schatten weich, Padding `space-4`.
+Erscheint unten rechts über der Taskleiste, 400 px breit, so hoch wie ihr Inhalt, immer im Vordergrund, **nimmt nie den Tastaturfokus** (Überspringen und Erinnern gehen deshalb auch über das Tray-Menü). Karte `surface-raised`, `radius-lg`, Padding `space-4`. Kante: weicher Schatten in `shadow` (in beiden Themes dunkel) mit Rand `line`; auf Linux, wo halbtransparente Fensterpixel nicht zuverlässig ankommen, ohne Schatten mit Rand `ink-muted` bei 50 %. Der transparente Rand um die Karte lässt Klicks durch. Bei großer Schrift rutschen die Buttons untereinander.
 
 - Laufend: links Feld 96x96 px in `horizon-soft`, `radius-md`, darin die Eule 80 px mit zufällig gewählter Animation (Regel in `mascot/weitblick-owl-animations.json`). Rechts "Zeit für Weitblick" (`heading`) und "Schau 20 Sekunden auf etwas, das mindestens 6 Meter weg ist." (`body-sm`, `ink-muted`). Darunter Fortschrittsbalken 8 px, `horizon` auf `horizon-soft`, rechts daneben Restzeit "0:14" (`mono` 16 px). Unten rechts Buttons "Überspringen" (Text-Button, `ink-muted`) und "In 5 Min. erinnern" (Rand).
 - Fertig: Feld in `pine-soft`, Animation "celebrate", Titel "Gut gemacht", Text "Weiter geht's in 20 Minuten." Schließt sich nach 4 Sekunden selbst.
@@ -34,7 +37,7 @@ Erscheint unten rechts über der Taskleiste, 400 px breit, immer im Vordergrund,
 
 ### D4 Einstellungen (Fenster 560x640)
 
-Abschnitte: Rhythmus (Arbeitsintervall 15 bis 60 min, Standard 20; Pausenlänge 10 bis 60 s, Standard 20; Leerlauf zählt als Pause ab 5 min), Ruhezeiten (Von/Bis, Wochentage), Verhalten (Autostart, Erinnerung verschieben bei Vollbild-Apps, Ton an/aus), Darstellung (System/Hell/Dunkel), **Handy koppeln (optional)** mit Erklärung und Button "Koppeln" (öffnet QR-Code, Phase 2), Über Weitblick (Version, Eulen-Fakt, Lizenzen).
+Abschnitte: Rhythmus (Arbeitsintervall 15 bis 60 min, Standard 20; Pausenlänge 10 bis 60 s, Standard 20; Leerlauf zählt als Pause ab 5 min), Ruhezeiten (Von/Bis, Wochentage), Verhalten (Autostart, Erinnerung verschieben bei Vollbild-Apps, Ton an/aus), Darstellung (System/Hell/Dunkel), **Handy koppeln (optional)** mit Erklärung und Chip "kommt bald" (der Button "Koppeln" mit QR-Code kommt erst mit Phase 2, bis dahin kein toter Button), Über Weitblick (Version, Eulen-Fakt, Datenschutz, einklappbare "Technische Details" mit Leerlauf- und Sperr-Erkennung, Lizenzen). Fehlt eine Erkennung, steht in Klartext, was das bedeutet. Abschnittstitel in `heading`, Regler ohne Stop-Punkte und bündig mit ihren Beschriftungen, ausgeschaltete Schalter mit Rand `ink-muted` (3:1). Ruhezeiten: Der letzte Wochentag lässt sich nicht abwählen.
 
 ## Handy
 

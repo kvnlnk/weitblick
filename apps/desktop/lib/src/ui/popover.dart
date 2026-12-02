@@ -41,7 +41,7 @@ class TrayPopover extends StatelessWidget {
   /// "Pause jetzt starten".
   final VoidCallback onStartBreak;
 
-  /// "Für 1 Stunde pausieren" (not during a break).
+  /// "Erinnerungen 1 Stunde aus" (not during a break).
   final VoidCallback onPauseHour;
 
   /// "Fortsetzen".
@@ -67,7 +67,7 @@ class TrayPopover extends StatelessWidget {
     final (chip, tone, subtitle) = switch (phase) {
       EnginePhase.focusing => (l10n.chipFocus, WeitblickChipTone.focus, l10n.subtitleFocus),
       EnginePhase.inBreak => (l10n.chipBreak, WeitblickChipTone.breakTime, l10n.subtitleBreak),
-      EnginePhase.paused => (l10n.chipPaused, WeitblickChipTone.neutral, null),
+      EnginePhase.paused => (l10n.chipOff, WeitblickChipTone.neutral, null),
       EnginePhase.resting => (l10n.chipResting, WeitblickChipTone.neutral, l10n.subtitleResting),
       EnginePhase.quietHours => (l10n.chipQuiet, WeitblickChipTone.neutral, l10n.subtitleQuiet),
     };
@@ -189,7 +189,7 @@ class TrayPopover extends StatelessWidget {
       EnginePhase.inBreak => [FlushTextButton(onPressed: onSkip, label: l10n.skip, atEnd: true)],
       _ => [
         FilledButton(onPressed: onStartBreak, child: Text(l10n.startBreakNow)),
-        OutlinedButton(onPressed: onPauseHour, child: Text(l10n.pauseOneHour)),
+        OutlinedButton(onPressed: onPauseHour, child: Text(l10n.offOneHour)),
       ],
     };
 

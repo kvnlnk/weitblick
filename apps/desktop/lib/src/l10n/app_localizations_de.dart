@@ -22,10 +22,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get trayBreakNow => 'Pause jetzt';
 
   @override
-  String get trayPauseHour => '1 Stunde pausieren';
+  String get trayOffHour => '1 Stunde aus';
 
   @override
-  String get trayPauseTomorrow => 'Bis morgen pausieren';
+  String get trayOffTomorrow => 'Bis morgen aus';
 
   @override
   String get trayResume => 'Fortsetzen';
@@ -42,8 +42,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String tooltipPaused(String time) {
-    return 'Weitblick ist pausiert bis $time';
+  String tooltipOff(String time) {
+    return 'Weitblick ist aus bis $time';
   }
 
   @override
@@ -59,7 +59,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chipFocus => 'Fokus';
 
   @override
-  String get chipPaused => 'Pausiert';
+  String get chipOff => 'Aus';
 
   @override
   String get chipBreak => 'Pause';
@@ -124,7 +124,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get startBreakNow => 'Pause jetzt starten';
 
   @override
-  String get pauseOneHour => 'Für 1 Stunde pausieren';
+  String get offOneHour => 'Erinnerungen 1 Stunde aus';
 
   @override
   String get resume => 'Fortsetzen';

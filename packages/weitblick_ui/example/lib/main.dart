@@ -141,14 +141,14 @@ class _ThemedGalleryState extends State<ThemedGallery> {
                       spacing: WeitblickSpacing.space2,
                       children: [
                         WeitblickChip(label: 'Fokus'),
-                        WeitblickChip(label: 'Pausiert', tone: WeitblickChipTone.neutral),
+                        WeitblickChip(label: 'Aus', tone: WeitblickChipTone.neutral),
                         WeitblickChip(label: 'Weitblick', tone: WeitblickChipTone.breakTime),
                       ],
                     ),
                     FilledButton(onPressed: () {}, child: const Text('Pause jetzt starten')),
                     OutlinedButton(
                       onPressed: () => setState(() => _paired = false),
-                      child: const Text('Für 1 Stunde pausieren'),
+                      child: const Text('Erinnerungen 1 Stunde aus'),
                     ),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,

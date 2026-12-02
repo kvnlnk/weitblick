@@ -22,7 +22,7 @@ final class TrayView {
       EnginePhase.inBreak => TrayView(iconAsset: icon('break'), tooltip: l10n.tooltipBreak),
       EnginePhase.paused => TrayView(
         iconAsset: icon('paused'),
-        tooltip: l10n.tooltipPaused(
+        tooltip: l10n.tooltipOff(
           state.pausedUntil == null ? '' : TimeFormat.clock(state.pausedUntil!),
         ),
       ),

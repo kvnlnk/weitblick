@@ -95,7 +95,7 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               children: [
                 FilledButton(onPressed: () {}, child: const Text('Pause jetzt starten')),
-                OutlinedButton(onPressed: () {}, child: const Text('Für 1 Stunde pausieren')),
+                OutlinedButton(onPressed: () {}, child: const Text('Erinnerungen 1 Stunde aus')),
                 TextButton(onPressed: () {}, child: const Text('Überspringen')),
               ],
             ),

@@ -23,8 +23,8 @@ void main() {
         'Weitblick öffnen',
         '---',
         'Pause jetzt',
-        '1 Stunde pausieren',
-        'Bis morgen pausieren',
+        '1 Stunde aus',
+        'Bis morgen aus',
         '---',
         'Einstellungen',
         'Beenden',
@@ -74,10 +74,10 @@ void main() {
 
       h.controller.skip();
       await h.settle();
-      h.tray.click('1 Stunde pausieren');
+      h.tray.click('1 Stunde aus');
       await h.settle();
       expect(h.tray.icon, endsWith('weitblick-tray-paused-24.png'));
-      expect(h.tray.tooltip, 'Weitblick ist pausiert bis 10:00');
+      expect(h.tray.tooltip, 'Weitblick ist aus bis 10:00');
       expect(h.tray.labels, contains('Fortsetzen'));
       expect(h.tray.labels, isNot(contains('Pause jetzt')));
 
@@ -97,8 +97,8 @@ void main() {
         '---',
         'Überspringen',
         'In 5 Min. erinnern',
-        '1 Stunde pausieren',
-        'Bis morgen pausieren',
+        '1 Stunde aus',
+        'Bis morgen aus',
         '---',
         'Einstellungen',
         'Beenden',

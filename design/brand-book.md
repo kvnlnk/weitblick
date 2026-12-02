@@ -26,6 +26,8 @@ Kurz, freundlich, auf Deutsch, per Du. Keine Ausrufezeichen-Kaskaden, keine Schu
 
 Buttons beginnen mit dem Verb: "Pause starten", "Später erinnern", "Überspringen".
 
+**"Pause" heißt nur die Augenpause.** Das Wort steht ausschließlich für die 20 Sekunden in die Ferne, damit es sein Signal behält. Wer Weitblick eine Weile ruhen lässt, schaltet die Erinnerungen **aus**: "Erinnerungen 1 Stunde aus", "Bis morgen aus", Chip "Aus", Tooltip "Weitblick ist aus bis 15:12", zurück mit "Fortsetzen". Nie "pausieren" oder "Pausiert" für das Aussetzen der App.
+
 ## Farben
 
 | Token | Rolle |
@@ -36,6 +38,7 @@ Buttons beginnen mit dem Verb: "Pause starten", "Später erinnern", "Überspring
 | `horizon`, `on-horizon`, `horizon-soft` | ausschließlich der Pausenmoment |
 | `sky` | Ferne, Illustration, Onboarding |
 | `danger` | Fehler, Löschen |
+| `shadow` | Schatten schwebender Karten (Popover, Pausen-Karte), in beiden Themes dunkel, nur mit wenig Deckkraft |
 
 Regeln:
 
@@ -58,7 +61,7 @@ Stile: `display`, `title`, `heading`, `body`, `body-sm`, `label`, `timer`, `time
 
 ## Kernmomente der App
 
-1. **Tray / Menüleiste (Desktop):** kleines Ring-Icon, das sich in `pine` über 20 Minuten füllt. Klick öffnet ein Popover auf `surface-raised` mit `timer-sm`, "Pause jetzt" und "Pausieren für 1 Stunde". Ist ein Handy gekoppelt, zeigt es "Handy verbunden"; sonst nichts (die Kopplung ist optional und steht in den Einstellungen).
+1. **Tray / Menüleiste (Desktop):** kleines Ring-Icon, das sich in `pine` über 20 Minuten füllt. Klick öffnet ein Popover auf `surface-raised` mit `timer-sm`, "Pause jetzt starten" und "Erinnerungen 1 Stunde aus". Ist ein Handy gekoppelt, zeigt es "Handy verbunden"; sonst nichts (die Kopplung ist optional und steht in den Einstellungen).
 2. **Erinnerung:** System-Notification bzw. Push auf dem Handy, Akzent `horizon`, Eule im Zustand Weitblick. Text: "Zeit für Weitblick".
 3. **Pausen-Karte (Desktop):** Kein Vollbild. Unten rechts erscheint eine Karte auf `surface-raised` (`radius-lg`): links die animierte Eule auf `horizon-soft`, daneben "Zeit für Weitblick" und "Schau 20 Sekunden auf etwas, das mindestens 6 Meter weg ist.", darunter ein Fortschrittsbalken in `horizon` mit Restzeit in `mono`. Aktionen: "Überspringen", "In 5 Min. erinnern". Danach kurz "Gut gemacht", dann schließt sich die Karte selbst. Die Karte nimmt nie den Fokus, du kannst weiterarbeiten.
 4. **Statistik:** Tagesbalken in `pine`, Pausen-Marker in `horizon`.
@@ -71,7 +74,7 @@ Deshalb ist eine kleine Pixel-Eule das Gesicht von Weitblick (Ordner `design/mas
 
 - **Fokus** (`focus`): schaut auf den Bildschirm. Die 20 Minuten Arbeit.
 - **Weitblick** (`far`): schaut in die Ferne. Die Erinnerung und die 20 Sekunden Pause.
-- **Blinzeln** (`blink`): Augen zu. Pausiert, Feierabend, leere Zustände.
+- **Blinzeln** (`blink`): Augen zu. Erinnerungen aus, Feierabend, leere Zustände.
 
 In der Pause macht die Eule vor, was du tun sollst: Sie hebt den Blick und schaut in die Ferne. Damit das nicht langweilig wird, macht sie es nicht immer gleich. Bei jeder Pause wählt die App zufällig eine von fünf Animationen (Umschauen `lookAround`, Hüpfen `hop`, Flügel `flap`, Zwinkern `wink`, Ausschau `lookout`), nie zweimal hintereinander dieselbe. Ganz selten (etwa jede 50. Pause) dreht sie den Kopf einmal komplett nach hinten (`headTurn`). Auch das ist echt: Eulen können ihren Kopf um bis zu 270 Grad drehen, weil sie ihre Augen nicht bewegen können. Nach einer geschafften Pause hüpft sie kurz vor Freude (Animation `celebrate`).
 

@@ -33,7 +33,7 @@ void main() {
     expect(find.text('Handy verbunden'), findsNothing, reason: 'only shown when paired');
 
     await tester.tap(find.text('Pause jetzt starten'));
-    await tester.tap(find.text('Für 1 Stunde pausieren'));
+    await tester.tap(find.text('Erinnerungen 1 Stunde aus'));
     await tester.tap(find.text('Einstellungen'));
     expect(log, ['start', 'pause', 'settings']);
   });
@@ -41,7 +41,7 @@ void main() {
   testWidgets('paused: the resume time once, in the ring; resume', (tester) async {
     final log = await pumpPopover(tester, EnginePhase.paused);
 
-    expect(find.text('Pausiert'), findsOneWidget, reason: 'the chip');
+    expect(find.text('Aus'), findsOneWidget, reason: 'the chip');
     expect(find.textContaining('15:12'), findsOneWidget, reason: 'said once, not three times');
     final ring = tester.widget<ProgressRing>(find.byType(ProgressRing));
     expect(ring.value, 0);
@@ -103,7 +103,7 @@ void main() {
     await pumpPopover(tester, EnginePhase.focusing);
     for (final button in [
       find.text('Pause jetzt starten'),
-      find.text('Für 1 Stunde pausieren'),
+      find.text('Erinnerungen 1 Stunde aus'),
       find.text('Einstellungen'),
     ]) {
       final box = find.ancestor(

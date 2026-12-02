@@ -263,6 +263,6 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 - [ ] iOS: Erinnerungen nur in den aktiven Zeiten, Hinweis-Karte sichtbar
 - [ ] Zehn Pausen hintereinander: nie zweimal dieselbe Eulen-Animation
 - [ ] "Bewegung reduzieren" an: Eule statisch
-- [ ] Ruhezeiten und "Bis morgen pausieren" funktionieren auf allen Plattformen
+- [ ] Ruhezeiten und "Bis morgen aus" funktionieren auf allen Plattformen
 - [ ] Dunkles Theme überall lesbar
 - [ ] Keine Netzwerkanfragen im MVP (z. B. mit Proxy oder Firewall-Log geprüft)

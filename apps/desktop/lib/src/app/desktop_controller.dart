@@ -36,7 +36,7 @@ final class DesktopController extends ChangeNotifier {
   }) : _clock = clock,
        _today = DayStats(day: _dayOf(clock.now()));
 
-  /// Length of "Für 1 Stunde pausieren".
+  /// Length of "Erinnerungen 1 Stunde aus".
   static const pauseLength = Duration(hours: 1);
 
   final ActivitySource _source;
@@ -223,13 +223,13 @@ final class DesktopController extends ChangeNotifier {
   /// Starts a break now.
   void startBreakNow() => _engine?.startBreakNow();
 
-  /// Stops counting for an hour.
+  /// Switches the reminders off for an hour (the engine pauses counting).
   void pauseOneHour() => _engine?.pauseFor(pauseLength);
 
-  /// Stops counting until 04:00 tomorrow.
+  /// Switches the reminders off until 04:00 tomorrow.
   void pauseUntilTomorrow() => _engine?.pauseUntilTomorrow();
 
-  /// Ends a pause.
+  /// Switches the reminders back on.
   void resume() => _engine?.resume();
 
   /// Skips the running break (the card's "Überspringen").
@@ -313,8 +313,8 @@ final class DesktopController extends ChangeNotifier {
       _MenuVariant.inBreak => [TrayMenuEntry(l10n.skip, skip), TrayMenuEntry(l10n.snooze, snooze)],
       _MenuVariant.paused => [TrayMenuEntry(l10n.trayResume, resume)],
     },
-    TrayMenuEntry(l10n.trayPauseHour, pauseOneHour),
-    TrayMenuEntry(l10n.trayPauseTomorrow, pauseUntilTomorrow),
+    TrayMenuEntry(l10n.trayOffHour, pauseOneHour),
+    TrayMenuEntry(l10n.trayOffTomorrow, pauseUntilTomorrow),
     const TrayMenuEntry.separator(),
     TrayMenuEntry(l10n.traySettings, () => unawaited(openSettings())),
     TrayMenuEntry(l10n.trayQuit, () => unawaited(quit())),
