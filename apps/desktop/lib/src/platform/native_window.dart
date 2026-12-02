@@ -36,6 +36,7 @@ final class NativeWindowPort implements WindowPort {
   final MethodChannelRunner _runner;
   final PanelEdge _fallbackEdge;
   WindowMode _mode = WindowMode.hidden;
+  final Map<WindowMode, Size> _content = {};
 
   /// GNOME has its panel at the top, most other desktops at the bottom.
   static PanelEdge _guessPanelEdge(Map<String, String> env) {
@@ -56,20 +57,8 @@ final class NativeWindowPort implements WindowPort {
     }
     _mode = mode;
 
-    final (display, work) = _primaryDisplay();
-    final size = WindowSizes.of(mode);
-    var edge = _fallbackEdge;
-    final Rect bounds;
-    switch (mode) {
-      case WindowMode.popover || WindowMode.hidden:
-        final placement = WindowPlacement.popover(size, display, work, fallback: _fallbackEdge);
-        edge = placement.edge;
-        bounds = placement.bounds;
-      case WindowMode.card:
-        bounds = WindowPlacement.card(size, work);
-      case WindowMode.settings:
-        bounds = WindowPlacement.centered(size, work);
-    }
+    final size = _sizeOf(mode);
+    final (bounds, edge) = _place(mode, size);
 
     w
       ..title = title
@@ -92,6 +81,41 @@ final class NativeWindowPort implements WindowPort {
     // Some window managers ignore the position of a window that was not mapped yet.
     w.bounds = bounds.toNative();
     return edge;
+  }
+
+  @override
+  Future<void> fitContent(WindowMode mode, Size size) async {
+    if (mode == WindowMode.settings) return;
+    // Whole pixels, rounded up, so the content is never cut off.
+    final whole = Size(size.width.ceilToDouble(), size.height.ceilToDouble());
+    if (_content[_key(mode)] == whole) return;
+    _content[_key(mode)] = whole;
+    if (mode != _mode || !_window.isVisible) return;
+    final (bounds, _) = _place(mode, whole);
+    _window
+      ..minimumSize = whole.toNative()
+      ..bounds = bounds.toNative();
+  }
+
+  /// The hidden window keeps the popover's size.
+  static WindowMode _key(WindowMode mode) => mode == WindowMode.hidden ? WindowMode.popover : mode;
+
+  /// The measured content size of [mode], or the first guess.
+  Size _sizeOf(WindowMode mode) => _content[_key(mode)] ?? WindowSizes.of(mode);
+
+  /// Bounds of a window of [size] in [mode] on the primary display, and the
+  /// panel edge the popover is attached to.
+  (Rect, PanelEdge) _place(WindowMode mode, Size size) {
+    final (display, work) = _primaryDisplay();
+    switch (mode) {
+      case WindowMode.popover || WindowMode.hidden:
+        final placement = WindowPlacement.popover(size, display, work, fallback: _fallbackEdge);
+        return (placement.bounds, placement.edge);
+      case WindowMode.card:
+        return (WindowPlacement.card(size, work), _fallbackEdge);
+      case WindowMode.settings:
+        return (WindowPlacement.centered(size, work), _fallbackEdge);
+    }
   }
 
   @override

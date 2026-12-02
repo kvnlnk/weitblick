@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
 import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop/src/ui/break_card.dart';
+import 'package:weitblick_desktop/src/ui/fit_content.dart';
 import 'package:weitblick_desktop/src/ui/settings_page.dart';
 import 'package:weitblick_desktop/src/ui/window_sizes.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
@@ -44,54 +45,68 @@ void main() {
     );
   }
 
+  /// A popover or card golden at the window size its content asks for.
+  Future<void> fitted(
+    WidgetTester tester,
+    String name,
+    Widget child, {
+    required Brightness brightness,
+    required Alignment alignment,
+  }) async {
+    Size? size;
+    Widget fit() => FitContent(alignment: alignment, onSize: (s) => size = s, child: child);
+    useView(tester, const Size(1000, 1200));
+    await tester.pumpWidget(host(fit(), brightness: brightness));
+    await tester.pump();
+    await golden(tester, name, fit(), size: size!, brightness: brightness, alignment: alignment);
+  }
+
   for (final brightness in Brightness.values) {
     testWidgets('popover focus, ${brightness.name}', (tester) async {
-      await golden(
+      await fitted(
         tester,
         'popover_focus',
         samplePopover(EnginePhase.focusing, owl),
-        size: WindowSizes.popover,
         brightness: brightness,
+        alignment: Alignment.topRight,
       );
     });
 
     testWidgets('popover paused, ${brightness.name}', (tester) async {
-      await golden(
+      await fitted(
         tester,
         'popover_paused',
         samplePopover(EnginePhase.paused, owl),
-        size: WindowSizes.popover,
         brightness: brightness,
+        alignment: Alignment.topRight,
       );
     });
 
     testWidgets('popover break, ${brightness.name}', (tester) async {
-      await golden(
+      await fitted(
         tester,
         'popover_break',
         samplePopover(EnginePhase.inBreak, owl),
-        size: WindowSizes.popover,
         brightness: brightness,
+        alignment: Alignment.topRight,
       );
     });
 
     testWidgets('card running, ${brightness.name}', (tester) async {
-      await golden(
+      await fitted(
         tester,
         'card_running',
         sampleCard(runningCard, owl),
-        size: WindowSizes.card,
         brightness: brightness,
         alignment: Alignment.bottomRight,
       );
     });
 
     testWidgets('card done, ${brightness.name}', (tester) async {
-      await golden(
+      await fitted(
         tester,
         'card_done',
         sampleCard(doneCard, owl),
-        size: WindowSizes.card,
         brightness: brightness,
         alignment: Alignment.bottomRight,
       );

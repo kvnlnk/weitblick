@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:weitblick_core/weitblick_core.dart';
@@ -203,6 +204,13 @@ final class DesktopController extends ChangeNotifier {
       _panelEdge = edge;
       notifyListeners();
     }
+  }
+
+  /// The popover or card content of [mode] was laid out at [size]; the
+  /// window follows it (larger system text, card done, paused popover).
+  void contentSized(WindowMode mode, Size size) {
+    if (_disposed) return;
+    unawaited(_window.fitContent(mode, size));
   }
 
   Future<void> _hide() async {

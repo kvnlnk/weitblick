@@ -213,6 +213,15 @@ void main() {
       expect(h.controller.panelEdge, PanelEdge.bottom);
     });
 
+    test('the window follows the measured content', () async {
+      final h = Harness();
+      await h.start();
+      await h.controller.openPopover();
+      h.controller.contentSized(WindowMode.popover, const Size(372, 480));
+      await h.settle();
+      expect(h.window.calls.last, 'fitContent(popover, 372.0x480.0)');
+    });
+
     test('settings ignore focus loss', () async {
       final h = Harness();
       await h.start();

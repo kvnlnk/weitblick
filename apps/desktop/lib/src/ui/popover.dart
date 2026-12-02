@@ -145,9 +145,16 @@ class TrayPopover extends StatelessWidget {
               semanticsLabel: l10n.ringLabel,
               semanticsValue: ringText,
               child: ExcludeSemantics(
-                child: Text(
-                  ringText,
-                  style: WeitblickTextStyles.timerSm.copyWith(color: colors.ink),
+                // The ring has a fixed size; large system text shrinks to fit inside it.
+                child: Padding(
+                  padding: const EdgeInsets.all(WeitblickSpacing.space3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      ringText,
+                      style: WeitblickTextStyles.timerSm.copyWith(color: colors.ink),
+                    ),
+                  ),
                 ),
               ),
             ),

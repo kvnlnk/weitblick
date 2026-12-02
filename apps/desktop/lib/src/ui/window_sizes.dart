@@ -2,18 +2,24 @@ import 'dart:ui';
 
 import 'package:weitblick_desktop/src/platform/ports.dart';
 import 'package:weitblick_desktop/src/ui/break_card.dart';
+import 'package:weitblick_desktop/src/ui/fit_content.dart';
 import 'package:weitblick_desktop/src/ui/popover.dart';
 import 'package:weitblick_desktop/src/ui/settings_page.dart';
 import 'package:weitblick_desktop/src/ui/surface_card.dart';
 
-/// Window size per mode. The popover and the card are drawn inside a
-/// transparent margin for their shadow; `test/ui/window_sizes_test.dart`
-/// checks that every state fits.
+/// Window size per mode.
+///
+/// The popover and the card windows follow their content ([FitContent]
+/// reports it, `WindowPort.fitContent` applies it); the sizes here are only
+/// the first guess before the content was measured, at the default text size.
+/// The card is drawn inside a transparent margin for its shadow
+/// ([SurfaceCard.shadowMargin]); `test/ui/window_sizes_test.dart` checks that
+/// every state fits the window it asks for.
 abstract final class WindowSizes {
-  /// The popover window (D2: 340 px card plus the shadow margin).
-  static const popover = Size(TrayPopover.width + 2 * SurfaceCard.shadowMargin, 560);
+  /// First guess for the popover window (D2: 340 px card plus the margin).
+  static const popover = Size(TrayPopover.width + 2 * SurfaceCard.shadowMargin, 540);
 
-  /// The break card window (D3: 400 px card plus the shadow margin).
+  /// First guess for the break card window (D3: 400 px card plus the margin).
   static const card = Size(BreakCard.width + 2 * SurfaceCard.shadowMargin, 232);
 
   /// The settings window (D4).

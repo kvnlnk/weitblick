@@ -146,11 +146,14 @@ class _BreakCardState extends State<BreakCard> with SingleTickerProviderStateMix
         ),
         if (!done) ...[
           const SizedBox(height: WeitblickSpacing.space3),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          // Side by side; stacked at the right edge when large text does not fit.
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
+            overflowAlignment: OverflowBarAlignment.end,
+            spacing: WeitblickSpacing.space2,
+            overflowSpacing: WeitblickSpacing.space2,
             children: [
               TextButton(onPressed: widget.onSkip, child: Text(l10n.skip)),
-              const SizedBox(width: WeitblickSpacing.space2),
               OutlinedButton(onPressed: widget.onSnooze, child: Text(l10n.snooze)),
             ],
           ),
