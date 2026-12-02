@@ -28,7 +28,7 @@ void main() {
     expect(find.text('um 14:20 Uhr schaust du 20 Sekunden in die Ferne.'), findsOneWidget);
     expect(find.text('14'), findsOneWidget);
     expect(find.text('Pausen heute'), findsOneWidget);
-    expect(find.text('4:52 h'), findsOneWidget);
+    expect(find.text('4:52 Std.', findRichText: true), findsOneWidget);
     expect(find.text('Bildschirmzeit'), findsOneWidget);
     expect(find.text('Handy verbunden'), findsNothing, reason: 'only shown when paired');
 
@@ -38,13 +38,16 @@ void main() {
     expect(log, ['start', 'pause', 'settings']);
   });
 
-  testWidgets('paused: empty ring, until when, resume', (tester) async {
+  testWidgets('paused: the resume time once, in the ring; resume', (tester) async {
     final log = await pumpPopover(tester, EnginePhase.paused);
 
-    expect(find.text('Pausiert'), findsOneWidget);
-    expect(find.text('Pausiert bis 15:12'), findsNWidgets(2));
-    expect(find.text('–'), findsOneWidget);
-    expect(tester.widget<ProgressRing>(find.byType(ProgressRing)).value, 0);
+    expect(find.text('Pausiert'), findsOneWidget, reason: 'the chip');
+    expect(find.textContaining('15:12'), findsOneWidget, reason: 'said once, not three times');
+    final ring = tester.widget<ProgressRing>(find.byType(ProgressRing));
+    expect(ring.value, 0);
+    expect(find.descendant(of: find.byType(ProgressRing), matching: find.text('15:12')), findsOne);
+    expect(find.text('bis dahin keine Erinnerungen'), findsOneWidget);
+    expect(find.text('–'), findsNothing);
     expect(find.text('Pause jetzt starten'), findsNothing);
 
     await tester.tap(find.text('Fortsetzen'));
@@ -56,7 +59,8 @@ void main() {
     const colors = WeitblickColors.light;
 
     expect(find.text('Pause'), findsOneWidget);
-    expect(find.text('Zeit für Weitblick'), findsOneWidget);
+    expect(find.text('Zeit für Weitblick'), findsNothing, reason: 'no "Weitblick" twice');
+    expect(find.text('Die Eule schaut schon raus.'), findsOneWidget);
     expect(find.text('Pause läuft'), findsOneWidget);
     expect(find.text('0:14'), findsOneWidget);
     final ring = tester.widget<ProgressRing>(find.byType(ProgressRing));
@@ -64,6 +68,10 @@ void main() {
     expect(ring.value, closeTo(6 / 20, 1e-9));
     expect(tester.widget<OwlSprite>(find.byType(OwlSprite)).animation, 'hop');
 
+    // Like the card (D3): skip is a quiet text button, the countdown leads.
+    expect(find.widgetWithText(TextButton, 'Überspringen'), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
     await tester.tap(find.text('Überspringen'));
     expect(log, ['skip']);
   });
@@ -105,5 +113,12 @@ void main() {
       expect(tester.getSize(box.first).height, greaterThanOrEqualTo(minTouchTarget));
     }
     expect(find.bySemanticsLabel('Die Weitblick-Eule'), findsOneWidget);
+  });
+
+  testWidgets('the settings link ends flush with the content edge', (tester) async {
+    await pumpPopover(tester, EnginePhase.focusing);
+    final content = tester.getRect(find.widgetWithText(FilledButton, 'Pause jetzt starten'));
+    final link = tester.getRect(find.text('Einstellungen'));
+    expect(link.right, moreOrLessEquals(content.right, epsilon: 0.5));
   });
 }

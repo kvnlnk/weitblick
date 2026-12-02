@@ -52,12 +52,7 @@
 
   "subtitleFocus": "Du bist im Fokus",
   "@subtitleFocus": {"description": "Popover header subtitle while counting."},
-  "subtitlePaused": "Pausiert bis {time}",
-  "@subtitlePaused": {
-    "description": "Popover header subtitle while paused.",
-    "placeholders": {"time": {"type": "String", "example": "15:12"}}
-  },
-  "subtitleBreak": "Zeit für Weitblick",
+  "subtitleBreak": "Die Eule schaut schon raus.",
   "@subtitleBreak": {"description": "Popover header subtitle during a break."},
   "subtitleResting": "Deine Augen ruhen gerade",
   "@subtitleResting": {"description": "Popover header subtitle while the user is away."},
@@ -74,11 +69,8 @@
       "seconds": {"type": "int", "example": "20"}
     }
   },
-  "pausedTitle": "Pausiert bis {time}",
-  "@pausedTitle": {
-    "description": "Popover: paused state title.",
-    "placeholders": {"time": {"type": "String", "example": "15:12"}}
-  },
+  "pausedTitle": "bis dahin keine Erinnerungen",
+  "@pausedTitle": {"description": "Popover: paused state, label next to the resume time in the ring."},
   "pausedBody": "Danach zählt Weitblick wieder mit.",
   "@pausedBody": {"description": "Popover: paused state text."},
   "breakTitle": "Pause läuft",
@@ -95,6 +87,8 @@
   "@quietBody": {"description": "Popover: quiet hours text."},
   "ringLabel": "Zeit bis zur nächsten Pause",
   "@ringLabel": {"description": "Screen reader label of the progress ring."},
+  "ringLabelPaused": "Erinnerungen wieder ab",
+  "@ringLabelPaused": {"description": "Screen reader label of the ring while paused; its value is the resume time."},
 
   "startBreakNow": "Pause jetzt starten",
   "@startBreakNow": {"description": "Button: start a break now."},
@@ -113,7 +107,7 @@
   "@statBreaksToday": {"description": "Popover tile: breaks done today."},
   "statScreenTime": "Bildschirmzeit",
   "@statScreenTime": {"description": "Popover tile: screen time today."},
-  "screenTimeValue": "{hours}:{minutes} h",
+  "screenTimeValue": "{hours}:{minutes}",
   "@screenTimeValue": {
     "description": "Screen time, hours and two-digit minutes.",
     "placeholders": {
@@ -121,6 +115,8 @@
       "minutes": {"type": "String", "example": "52"}
     }
   },
+  "screenTimeUnit": "Std.",
+  "@screenTimeUnit": {"description": "Unit after the screen time (hours)."},
 
   "cardTitle": "Zeit für Weitblick",
   "@cardTitle": {"description": "Break card title."},

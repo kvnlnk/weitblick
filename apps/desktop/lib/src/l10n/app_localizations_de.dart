@@ -74,12 +74,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get subtitleFocus => 'Du bist im Fokus';
 
   @override
-  String subtitlePaused(String time) {
-    return 'Pausiert bis $time';
-  }
-
-  @override
-  String get subtitleBreak => 'Zeit für Weitblick';
+  String get subtitleBreak => 'Die Eule schaut schon raus.';
 
   @override
   String get subtitleResting => 'Deine Augen ruhen gerade';
@@ -96,9 +91,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String pausedTitle(String time) {
-    return 'Pausiert bis $time';
-  }
+  String get pausedTitle => 'bis dahin keine Erinnerungen';
 
   @override
   String get pausedBody => 'Danach zählt Weitblick wieder mit.';
@@ -123,6 +116,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ringLabel => 'Zeit bis zur nächsten Pause';
+
+  @override
+  String get ringLabelPaused => 'Erinnerungen wieder ab';
 
   @override
   String get startBreakNow => 'Pause jetzt starten';
@@ -150,8 +146,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String screenTimeValue(int hours, String minutes) {
-    return '$hours:$minutes h';
+    return '$hours:$minutes';
   }
+
+  @override
+  String get screenTimeUnit => 'Std.';
 
   @override
   String get cardTitle => 'Zeit für Weitblick';

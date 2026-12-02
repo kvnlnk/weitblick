@@ -212,16 +212,10 @@ abstract class AppLocalizations {
   /// **'Du bist im Fokus'**
   String get subtitleFocus;
 
-  /// Popover header subtitle while paused.
-  ///
-  /// In de, this message translates to:
-  /// **'Pausiert bis {time}'**
-  String subtitlePaused(String time);
-
   /// Popover header subtitle during a break.
   ///
   /// In de, this message translates to:
-  /// **'Zeit für Weitblick'**
+  /// **'Die Eule schaut schon raus.'**
   String get subtitleBreak;
 
   /// Popover header subtitle while the user is away.
@@ -248,11 +242,11 @@ abstract class AppLocalizations {
   /// **'um {time} Uhr schaust du {seconds} Sekunden in die Ferne.'**
   String nextBreakAt(String time, int seconds);
 
-  /// Popover: paused state title.
+  /// Popover: paused state, label next to the resume time in the ring.
   ///
   /// In de, this message translates to:
-  /// **'Pausiert bis {time}'**
-  String pausedTitle(String time);
+  /// **'bis dahin keine Erinnerungen'**
+  String get pausedTitle;
 
   /// Popover: paused state text.
   ///
@@ -301,6 +295,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Zeit bis zur nächsten Pause'**
   String get ringLabel;
+
+  /// Screen reader label of the ring while paused; its value is the resume time.
+  ///
+  /// In de, this message translates to:
+  /// **'Erinnerungen wieder ab'**
+  String get ringLabelPaused;
 
   /// Button: start a break now.
   ///
@@ -353,8 +353,14 @@ abstract class AppLocalizations {
   /// Screen time, hours and two-digit minutes.
   ///
   /// In de, this message translates to:
-  /// **'{hours}:{minutes} h'**
+  /// **'{hours}:{minutes}'**
   String screenTimeValue(int hours, String minutes);
+
+  /// Unit after the screen time (hours).
+  ///
+  /// In de, this message translates to:
+  /// **'Std.'**
+  String get screenTimeUnit;
 
   /// Break card title.
   ///
