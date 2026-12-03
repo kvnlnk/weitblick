@@ -123,9 +123,33 @@ ThemeData weitblickTheme(Brightness brightness) {
       ),
     ),
     dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
+    // An off switch needs a 3:1 outline and thumb (WCAG 1.4.11); the default
+    // outline is `line`, about 1.4:1 on `surface-raised`.
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => _enabledOnly(s, s.contains(WidgetState.selected) ? c.onPine : c.inkMuted),
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => _enabledOnly(s, s.contains(WidgetState.selected) ? c.pine : c.surfaceRaised),
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => _enabledOnly(s, s.contains(WidgetState.selected) ? Colors.transparent : c.inkMuted),
+      ),
+    ),
+    // Quiet sliders: no stop dots, a `pine-soft` track like the ring's, flush
+    // with the label above it; the vertical padding keeps the 44 px touch target.
+    sliderTheme: SliderThemeData(
+      inactiveTrackColor: c.pineSoft,
+      tickMarkShape: SliderTickMarkShape.noTickMark,
+      padding: const EdgeInsets.symmetric(vertical: (minTouchTarget - 20) / 2),
+    ),
     iconTheme: IconThemeData(color: c.ink, size: 24),
   );
 }
+
+/// [color] for enabled states; `null` (the Material default) when disabled.
+Color? _enabledOnly(Set<WidgetState> states, Color color) =>
+    states.contains(WidgetState.disabled) ? null : color;
 
 /// The Material [TextTheme] built from the Weitblick text styles in [colors].
 TextTheme weitblickTextTheme(WeitblickColors colors) {

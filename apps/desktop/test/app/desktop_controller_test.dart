@@ -23,8 +23,8 @@ void main() {
         'Weitblick öffnen',
         '---',
         'Pause jetzt',
-        '1 Stunde pausieren',
-        'Bis morgen pausieren',
+        '1 Stunde aus',
+        'Bis morgen aus',
         '---',
         'Einstellungen',
         'Beenden',
@@ -74,10 +74,10 @@ void main() {
 
       h.controller.skip();
       await h.settle();
-      h.tray.click('1 Stunde pausieren');
+      h.tray.click('1 Stunde aus');
       await h.settle();
       expect(h.tray.icon, endsWith('weitblick-tray-paused-24.png'));
-      expect(h.tray.tooltip, 'Weitblick ist pausiert bis 10:00');
+      expect(h.tray.tooltip, 'Weitblick ist aus bis 10:00');
       expect(h.tray.labels, contains('Fortsetzen'));
       expect(h.tray.labels, isNot(contains('Pause jetzt')));
 
@@ -85,6 +85,52 @@ void main() {
       await h.settle();
       expect(h.controller.state.phase, EnginePhase.focusing);
       expect(h.tray.labels, contains('Pause jetzt'));
+    });
+
+    test('the menu offers skip and snooze during a break, reachable without the card', () async {
+      final h = Harness();
+      await h.start();
+      await h.work(interval);
+      expect(h.controller.state.phase, EnginePhase.inBreak);
+      expect(h.tray.labels, [
+        'Weitblick öffnen',
+        '---',
+        'Überspringen',
+        'In 5 Min. erinnern',
+        '1 Stunde aus',
+        'Bis morgen aus',
+        '---',
+        'Einstellungen',
+        'Beenden',
+      ]);
+
+      h.tray.click('Überspringen');
+      await h.settle();
+      expect(h.stats.breaks.single.outcome, BreakOutcome.skipped);
+      expect(h.window.visible, WindowMode.hidden);
+      expect(h.tray.labels, contains('Pause jetzt'), reason: 'back to the focus menu');
+      expect(h.tray.labels, isNot(contains('Überspringen')));
+    });
+
+    test('snooze from the menu postpones the break', () async {
+      final h = Harness();
+      await h.start();
+      await h.work(interval);
+      h.tray.click('In 5 Min. erinnern');
+      await h.settle();
+      expect(h.controller.state.phase, EnginePhase.focusing);
+      expect(h.controller.state.worked, interval - const Duration(minutes: 5));
+    });
+
+    test('resting keeps the focus menu', () async {
+      final h = Harness();
+      await h.start();
+      final focusMenu = h.tray.labels;
+      h.source.emitState(ActivityState.locked);
+      h.clock.advance(const Duration(seconds: 5));
+      await h.settle();
+      expect(h.controller.state.phase, EnginePhase.resting);
+      expect(h.tray.labels, focusMenu);
     });
 
     test('does not resend an unchanged icon and tooltip', () async {
@@ -211,6 +257,15 @@ void main() {
       await h.start();
       await h.controller.openPopover();
       expect(h.controller.panelEdge, PanelEdge.bottom);
+    });
+
+    test('the window follows the measured content', () async {
+      final h = Harness();
+      await h.start();
+      await h.controller.openPopover();
+      h.controller.contentSized(WindowMode.popover, const Size(372, 480));
+      await h.settle();
+      expect(h.window.calls.last, 'fitContent(popover, 372.0x480.0)');
     });
 
     test('settings ignore focus loss', () async {

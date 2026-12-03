@@ -7,6 +7,7 @@ import 'package:weitblick_desktop/src/app/desktop_controller.dart';
 import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
 import 'package:weitblick_desktop/src/platform/ports.dart';
 import 'package:weitblick_desktop/src/ui/break_card.dart';
+import 'package:weitblick_desktop/src/ui/fit_content.dart';
 import 'package:weitblick_desktop/src/ui/localization.dart';
 import 'package:weitblick_desktop/src/ui/popover.dart';
 import 'package:weitblick_desktop/src/ui/settings_page.dart';
@@ -88,8 +89,9 @@ class _WeitblickDesktopAppState extends State<WeitblickDesktopApp> with WidgetsB
           },
           child: Focus(
             autofocus: true,
-            child: Align(
+            child: FitContent(
               alignment: _c.panelEdge == PanelEdge.top ? Alignment.topRight : Alignment.bottomRight,
+              onSize: (size) => _c.contentSized(WindowMode.popover, size),
               child: TrayPopover(
                 state: _c.state,
                 today: _c.today,
@@ -108,8 +110,9 @@ class _WeitblickDesktopAppState extends State<WeitblickDesktopApp> with WidgetsB
       case WindowMode.card:
         final card = _c.presenter.card.value;
         if (card == null) return const SizedBox.shrink();
-        return Align(
+        return FitContent(
           alignment: Alignment.bottomRight,
+          onSize: (size) => _c.contentSized(WindowMode.card, size),
           child: BreakCard(
             state: card,
             interval: _c.settings.interval,

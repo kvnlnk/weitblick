@@ -116,19 +116,19 @@ abstract class AppLocalizations {
   /// **'Pause jetzt'**
   String get trayBreakNow;
 
-  /// Tray menu: stop counting for one hour.
+  /// Tray menu: reminders off for one hour. Never call this a pause: 'Pause' is only the 20-second eye break.
   ///
   /// In de, this message translates to:
-  /// **'1 Stunde pausieren'**
-  String get trayPauseHour;
+  /// **'1 Stunde aus'**
+  String get trayOffHour;
 
-  /// Tray menu: stop counting until tomorrow morning.
+  /// Tray menu: reminders off until tomorrow morning.
   ///
   /// In de, this message translates to:
-  /// **'Bis morgen pausieren'**
-  String get trayPauseTomorrow;
+  /// **'Bis morgen aus'**
+  String get trayOffTomorrow;
 
-  /// Tray menu: end a pause.
+  /// Tray menu: switch the reminders back on.
   ///
   /// In de, this message translates to:
   /// **'Fortsetzen'**
@@ -152,11 +152,11 @@ abstract class AppLocalizations {
   /// **'Weitblick: noch {time} bis zur Pause'**
   String tooltipFocus(String time);
 
-  /// Tray tooltip while paused.
+  /// Tray tooltip while the reminders are off.
   ///
   /// In de, this message translates to:
-  /// **'Weitblick ist pausiert bis {time}'**
-  String tooltipPaused(String time);
+  /// **'Weitblick ist aus bis {time}'**
+  String tooltipOff(String time);
 
   /// Tray tooltip during a break.
   ///
@@ -182,11 +182,11 @@ abstract class AppLocalizations {
   /// **'Fokus'**
   String get chipFocus;
 
-  /// Status chip: paused by the user.
+  /// Status chip: reminders switched off by the user.
   ///
   /// In de, this message translates to:
-  /// **'Pausiert'**
-  String get chipPaused;
+  /// **'Aus'**
+  String get chipOff;
 
   /// Status chip: break running.
   ///
@@ -212,16 +212,10 @@ abstract class AppLocalizations {
   /// **'Du bist im Fokus'**
   String get subtitleFocus;
 
-  /// Popover header subtitle while paused.
-  ///
-  /// In de, this message translates to:
-  /// **'Pausiert bis {time}'**
-  String subtitlePaused(String time);
-
   /// Popover header subtitle during a break.
   ///
   /// In de, this message translates to:
-  /// **'Zeit für Weitblick'**
+  /// **'Die Eule schaut schon raus.'**
   String get subtitleBreak;
 
   /// Popover header subtitle while the user is away.
@@ -248,11 +242,11 @@ abstract class AppLocalizations {
   /// **'um {time} Uhr schaust du {seconds} Sekunden in die Ferne.'**
   String nextBreakAt(String time, int seconds);
 
-  /// Popover: paused state title.
+  /// Popover: reminders off, label next to the time they come back (in the ring).
   ///
   /// In de, this message translates to:
-  /// **'Pausiert bis {time}'**
-  String pausedTitle(String time);
+  /// **'bis dahin keine Erinnerungen'**
+  String get pausedTitle;
 
   /// Popover: paused state text.
   ///
@@ -302,19 +296,25 @@ abstract class AppLocalizations {
   /// **'Zeit bis zur nächsten Pause'**
   String get ringLabel;
 
+  /// Screen reader label of the ring while the reminders are off; its value is the time they come back.
+  ///
+  /// In de, this message translates to:
+  /// **'Erinnerungen wieder ab'**
+  String get ringLabelPaused;
+
   /// Button: start a break now.
   ///
   /// In de, this message translates to:
   /// **'Pause jetzt starten'**
   String get startBreakNow;
 
-  /// Button: stop counting for an hour.
+  /// Button: reminders off for an hour. Never call this a pause: 'Pause' is only the 20-second eye break.
   ///
   /// In de, this message translates to:
-  /// **'Für 1 Stunde pausieren'**
-  String get pauseOneHour;
+  /// **'Erinnerungen 1 Stunde aus'**
+  String get offOneHour;
 
-  /// Button: end a pause.
+  /// Button: switch the reminders back on.
   ///
   /// In de, this message translates to:
   /// **'Fortsetzen'**
@@ -353,8 +353,14 @@ abstract class AppLocalizations {
   /// Screen time, hours and two-digit minutes.
   ///
   /// In de, this message translates to:
-  /// **'{hours}:{minutes} h'**
+  /// **'{hours}:{minutes}'**
   String screenTimeValue(int hours, String minutes);
+
+  /// Unit after the screen time (hours).
+  ///
+  /// In de, this message translates to:
+  /// **'Std.'**
+  String get screenTimeUnit;
 
   /// Break card title.
   ///
@@ -566,12 +572,6 @@ abstract class AppLocalizations {
   /// **'Gekoppelt zählt die Bildschirmzeit von PC und Handy zusammen. Weitblick funktioniert auch ohne.'**
   String get pairingBody;
 
-  /// Button: pair a phone.
-  ///
-  /// In de, this message translates to:
-  /// **'Koppeln'**
-  String get pairingButton;
-
   /// Hint: feature arrives later.
   ///
   /// In de, this message translates to:
@@ -619,6 +619,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'nicht verfügbar'**
   String get aboutBackendNone;
+
+  /// Collapsible row with the idle and lock backends.
+  ///
+  /// In de, this message translates to:
+  /// **'Technische Details'**
+  String get aboutTechnicalDetails;
+
+  /// Consequence when no idle backend answers.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitblick merkt nicht, wenn du nicht am Rechner bist, und zählt weiter.'**
+  String get aboutIdleMissing;
+
+  /// Consequence when no lock backend answers.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitblick merkt nicht, wenn du den Bildschirm sperrst.'**
+  String get aboutLockMissing;
 
   /// Button: show licenses.
   ///

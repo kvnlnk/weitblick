@@ -4,7 +4,7 @@ A 16x16 pixel owl in the Weitblick colors (`ink` outline, `pine` body, `pine-sof
 
 - `weitblick-owl-focus.svg`: looks down at the screen. For the focus phase, tray popover, statistics.
 - `weitblick-owl-far.svg`: looks sideways into the distance. For the reminder and the break card.
-- `weitblick-owl-blink.svg`: eyes closed. For "paused", quiet hours, empty states.
+- `weitblick-owl-blink.svg`: eyes closed. For "reminders off", quiet hours, empty states.
 - `weitblick-app-icon-1024.png`: app icon, owl on `sky` with rounded corners.
 - `weitblick-owl-sprites.png`: sprite sheet with all 17 animation frames, 20x20 px each, side by side (20 instead of 16 px to leave room for hops, wings and sparkles).
 - `weitblick-owl-animations.json`: all animations as sequences of frame numbers with durations in ms, plus the selection rule with weights. Use it to rebuild them pixel-perfect in Flutter.

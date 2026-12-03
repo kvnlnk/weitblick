@@ -21,6 +21,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
     required this.horizonSoft,
     required this.sky,
     required this.danger,
+    required this.shadow,
     required this.focusRing,
   });
 
@@ -39,6 +40,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
     horizonSoft: Color(0xFFF8E7C6),
     sky: Color(0xFFBFD6DD),
     danger: Color(0xFFB4412E),
+    shadow: Color(0xFF0A1210),
     focusRing: Color(0xFF1F5A50),
   );
 
@@ -57,6 +59,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
     horizonSoft: Color(0xFF3A2E17),
     sky: Color(0xFF2E4C57),
     danger: Color(0xFFE8826F),
+    shadow: Color(0xFF0A1210),
     focusRing: Color(0xFF6FC2AE),
   );
 
@@ -100,6 +103,10 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
   /// `danger`: Only errors and destructive actions (e.g. delete statistics). Text on surface.
   final Color danger;
 
+  /// `shadow`: Drop shadow of floating cards (tray popover, break card), dark in both themes, only
+  /// at low alpha (about 16%). Never as text or surface color.
+  final Color shadow;
+
   /// `focus-ring`: Keyboard focus: 2px ring in pine with a 2px gap in surface. Alias of `{pine}`.
   final Color focusRing;
 
@@ -118,6 +125,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
     Color? horizonSoft,
     Color? sky,
     Color? danger,
+    Color? shadow,
     Color? focusRing,
   }) => WeitblickColors(
     surface: surface ?? this.surface,
@@ -133,6 +141,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
     horizonSoft: horizonSoft ?? this.horizonSoft,
     sky: sky ?? this.sky,
     danger: danger ?? this.danger,
+    shadow: shadow ?? this.shadow,
     focusRing: focusRing ?? this.focusRing,
   );
 
@@ -153,6 +162,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
       horizonSoft: Color.lerp(horizonSoft, other.horizonSoft, t)!,
       sky: Color.lerp(sky, other.sky, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
+      shadow: Color.lerp(shadow, other.shadow, t)!,
       focusRing: Color.lerp(focusRing, other.focusRing, t)!,
     );
   }
@@ -173,6 +183,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
       other.horizonSoft == horizonSoft &&
       other.sky == sky &&
       other.danger == danger &&
+      other.shadow == shadow &&
       other.focusRing == focusRing;
 
   @override
@@ -190,6 +201,7 @@ final class WeitblickColors extends ThemeExtension<WeitblickColors> {
     horizonSoft,
     sky,
     danger,
+    shadow,
     focusRing,
   ]);
 }

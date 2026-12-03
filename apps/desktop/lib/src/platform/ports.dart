@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 
 /// What the single app window currently shows.
@@ -71,6 +73,12 @@ abstract interface class WindowPort {
 
   /// Hides the window.
   Future<void> hide();
+
+  /// The content of [mode] (popover or card) measured [size]: the window takes
+  /// this size from now on, and at once if it shows [mode]. It keeps its
+  /// anchor: the card stays in the bottom right corner, the popover at the
+  /// panel. Ignored for the settings, whose window has a fixed size.
+  Future<void> fitContent(WindowMode mode, Size size);
 }
 
 /// Starting the app with the user session.

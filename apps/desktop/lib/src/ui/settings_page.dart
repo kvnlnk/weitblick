@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop/src/app/format.dart';
 import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
+import 'package:weitblick_desktop/src/ui/flush_text_button.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
 
@@ -51,6 +52,7 @@ class _SettingsPageState extends State<SettingsPage> {
   double? _interval;
   double? _breakLength;
   double? _restThreshold;
+  bool _detailsOpen = false;
 
   WeitblickSettings get _s => widget.settings;
 
@@ -159,14 +161,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 style: WeitblickTextStyles.bodySm.copyWith(color: colors.inkMuted),
               ),
               const SizedBox(height: WeitblickSpacing.space3),
-              Row(
-                children: [
-                  // Pairing arrives in phase 2 (T09).
-                  OutlinedButton(onPressed: null, child: Text(l10n.pairingButton)),
-                  const SizedBox(width: WeitblickSpacing.space3),
-                  WeitblickChip(label: l10n.comingSoon, tone: WeitblickChipTone.neutral),
-                ],
-              ),
+              // Pairing arrives in phase 2 (T09); until then no dead button.
+              WeitblickChip(label: l10n.comingSoon, tone: WeitblickChipTone.neutral),
             ],
           ),
           _Section(title: l10n.sectionAbout, children: _about(context, l10n)),
@@ -241,6 +237,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   if (on) {
                     days.add(day);
                   } else {
+                    // Quiet hours without a day would never apply.
+                    if (days.length <= 1) return;
                     days.remove(day);
                   }
                   setWindow(TimeWindow(start: window.start, end: window.end, weekdays: days));
@@ -278,27 +276,62 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 Text(l10n.aboutOwlFact, style: muted),
                 Text(l10n.aboutPrivacy, style: muted),
-                if (diagnostics != null) ...[
+                // What a missing backend means for the user, in plain words.
+                if (diagnostics != null &&
+                    (diagnostics.idleBackend == null || diagnostics.lockBackend == null)) ...[
                   const SizedBox(height: WeitblickSpacing.space2),
-                  Text(l10n.aboutIdleBackend(backend(diagnostics.idleBackend)), style: muted),
-                  Text(l10n.aboutLockBackend(backend(diagnostics.lockBackend)), style: muted),
+                  if (diagnostics.idleBackend == null)
+                    Text(l10n.aboutIdleMissing, style: muted.copyWith(color: colors.ink)),
+                  if (diagnostics.lockBackend == null)
+                    Text(l10n.aboutLockMissing, style: muted.copyWith(color: colors.ink)),
                 ],
               ],
             ),
           ),
         ],
       ),
-      const SizedBox(height: WeitblickSpacing.space2),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
-          onPressed: () => showLicensePage(
-            context: context,
-            applicationName: l10n.appTitle,
-            applicationVersion: widget.version,
+      if (diagnostics != null)
+        // Backend names help with support requests; everyone else can skip them.
+        ExpansionTile(
+          title: Text(
+            l10n.aboutTechnicalDetails,
+            style: WeitblickTextStyles.bodySm.copyWith(
+              color: colors.ink,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          child: Text(l10n.aboutLicenses),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: WeitblickSpacing.space2),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          shape: const Border(),
+          collapsedShape: const Border(),
+          onExpansionChanged: (open) => setState(() => _detailsOpen = open),
+          trailing: AnimatedRotation(
+            turns: _detailsOpen ? 0.5 : 0,
+            duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            child: WeitblickLineIcon(
+              WeitblickLineIconShape.chevronDown,
+              size: 20,
+              color: colors.inkMuted,
+            ),
+          ),
+          children: [
+            Text(l10n.aboutIdleBackend(backend(diagnostics.idleBackend)), style: muted),
+            Text(l10n.aboutLockBackend(backend(diagnostics.lockBackend)), style: muted),
+          ],
+        )
+      else
+        const SizedBox(height: WeitblickSpacing.space2),
+      FlushTextButton(
+        onPressed: () => showLicensePage(
+          context: context,
+          applicationName: l10n.appTitle,
+          applicationVersion: widget.version,
         ),
+        label: l10n.aboutLicenses,
+        atEnd: false,
       ),
     ];
   }
@@ -324,15 +357,9 @@ class _Section extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  style: WeitblickTextStyles.body.copyWith(
-                    color: colors.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: Text(title, style: WeitblickTextStyles.heading.copyWith(color: colors.ink)),
               ),
-              const SizedBox(height: WeitblickSpacing.space2),
+              const SizedBox(height: WeitblickSpacing.space3),
               ...children,
             ],
           ),

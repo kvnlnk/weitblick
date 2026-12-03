@@ -11,12 +11,14 @@ Future<OwlAssets> loadOwlAssetsForTest() {
 }
 
 /// Wraps [child] in a themed, German app without a background of its own
-/// (like the transparent popover and card windows).
+/// (like the transparent popover and card windows). [textScale] simulates the
+/// system text size (GNOME "large text" is 1.25).
 Widget host(
   Widget child, {
   Brightness brightness = Brightness.light,
   bool disableAnimations = false,
   Alignment alignment = Alignment.topLeft,
+  double textScale = 1,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: weitblickTheme(brightness),
@@ -24,7 +26,8 @@ Widget host(
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: appLocalizationsDelegates,
   builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(disableAnimations: disableAnimations),
+    data: MediaQuery.of(context)
+        .copyWith(disableAnimations: disableAnimations, textScaler: TextScaler.linear(textScale)),
     child: child!,
   ),
   home: Align(alignment: alignment, child: child),

@@ -22,10 +22,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get trayBreakNow => 'Pause jetzt';
 
   @override
-  String get trayPauseHour => '1 Stunde pausieren';
+  String get trayOffHour => '1 Stunde aus';
 
   @override
-  String get trayPauseTomorrow => 'Bis morgen pausieren';
+  String get trayOffTomorrow => 'Bis morgen aus';
 
   @override
   String get trayResume => 'Fortsetzen';
@@ -42,8 +42,8 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String tooltipPaused(String time) {
-    return 'Weitblick ist pausiert bis $time';
+  String tooltipOff(String time) {
+    return 'Weitblick ist aus bis $time';
   }
 
   @override
@@ -59,7 +59,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chipFocus => 'Fokus';
 
   @override
-  String get chipPaused => 'Pausiert';
+  String get chipOff => 'Aus';
 
   @override
   String get chipBreak => 'Pause';
@@ -74,12 +74,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get subtitleFocus => 'Du bist im Fokus';
 
   @override
-  String subtitlePaused(String time) {
-    return 'Pausiert bis $time';
-  }
-
-  @override
-  String get subtitleBreak => 'Zeit für Weitblick';
+  String get subtitleBreak => 'Die Eule schaut schon raus.';
 
   @override
   String get subtitleResting => 'Deine Augen ruhen gerade';
@@ -96,9 +91,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String pausedTitle(String time) {
-    return 'Pausiert bis $time';
-  }
+  String get pausedTitle => 'bis dahin keine Erinnerungen';
 
   @override
   String get pausedBody => 'Danach zählt Weitblick wieder mit.';
@@ -125,10 +118,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ringLabel => 'Zeit bis zur nächsten Pause';
 
   @override
+  String get ringLabelPaused => 'Erinnerungen wieder ab';
+
+  @override
   String get startBreakNow => 'Pause jetzt starten';
 
   @override
-  String get pauseOneHour => 'Für 1 Stunde pausieren';
+  String get offOneHour => 'Erinnerungen 1 Stunde aus';
 
   @override
   String get resume => 'Fortsetzen';
@@ -150,8 +146,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String screenTimeValue(int hours, String minutes) {
-    return '$hours:$minutes h';
+    return '$hours:$minutes';
   }
+
+  @override
+  String get screenTimeUnit => 'Std.';
 
   @override
   String get cardTitle => 'Zeit für Weitblick';
@@ -268,9 +267,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Gekoppelt zählt die Bildschirmzeit von PC und Handy zusammen. Weitblick funktioniert auch ohne.';
 
   @override
-  String get pairingButton => 'Koppeln';
-
-  @override
   String get comingSoon => 'kommt bald';
 
   @override
@@ -299,6 +295,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutBackendNone => 'nicht verfügbar';
+
+  @override
+  String get aboutTechnicalDetails => 'Technische Details';
+
+  @override
+  String get aboutIdleMissing =>
+      'Weitblick merkt nicht, wenn du nicht am Rechner bist, und zählt weiter.';
+
+  @override
+  String get aboutLockMissing => 'Weitblick merkt nicht, wenn du den Bildschirm sperrst.';
 
   @override
   String get aboutLicenses => 'Lizenzen anzeigen';

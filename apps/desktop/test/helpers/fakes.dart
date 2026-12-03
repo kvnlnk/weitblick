@@ -82,6 +82,15 @@ final class FakeWindow implements WindowPort {
     visible = WindowMode.hidden;
     calls.add('hide');
   }
+
+  /// The last content size per mode.
+  final Map<WindowMode, Size> contentSizes = {};
+
+  @override
+  Future<void> fitContent(WindowMode mode, Size size) async {
+    contentSizes[mode] = size;
+    calls.add('fitContent(${mode.name}, ${size.width}x${size.height})');
+  }
 }
 
 /// In-memory [AutostartPort].

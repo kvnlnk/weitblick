@@ -37,7 +37,7 @@ void main() {
       spacing: WeitblickSpacing.space3,
       children: [
         StatTile(value: '14', label: 'Pausen heute'),
-        StatTile(value: '4:52 h', label: 'Bildschirmzeit'),
+        StatTile(value: '4:52', unit: 'Std.', label: 'Bildschirmzeit'),
       ],
     ),
     size: const Size(360, 110),
@@ -49,7 +49,7 @@ void main() {
       spacing: WeitblickSpacing.space2,
       children: [
         WeitblickChip(label: 'Fokus'),
-        WeitblickChip(label: 'Pausiert', tone: WeitblickChipTone.neutral),
+        WeitblickChip(label: 'Aus', tone: WeitblickChipTone.neutral),
         WeitblickChip(label: 'Weitblick', tone: WeitblickChipTone.breakTime),
       ],
     ),
@@ -98,7 +98,7 @@ void main() {
       spacing: WeitblickSpacing.space3,
       children: [
         FilledButton(onPressed: () {}, child: const Text('Pause jetzt starten')),
-        OutlinedButton(onPressed: () {}, child: const Text('Für 1 Stunde pausieren')),
+        OutlinedButton(onPressed: () {}, child: const Text('Erinnerungen 1 Stunde aus')),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(onPressed: () {}, child: const Text('Überspringen')),

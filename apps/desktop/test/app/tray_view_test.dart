@@ -36,7 +36,7 @@ void main() {
       base.copyWith(phase: EnginePhase.paused, pausedUntil: DateTime(2026, 12, 1, 15, 12)),
     );
     expect(paused.iconAsset, endsWith('paused-24.png'));
-    expect(paused.tooltip, 'Weitblick ist pausiert bis 15:12');
+    expect(paused.tooltip, 'Weitblick ist aus bis 15:12');
     expect(view(base.copyWith(phase: EnginePhase.resting)).tooltip, 'Weitblick: Deine Augen ruhen');
     expect(view(base.copyWith(phase: EnginePhase.quietHours)).iconAsset, endsWith('paused-24.png'));
   });

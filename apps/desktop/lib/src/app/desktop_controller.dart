@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:weitblick_core/weitblick_core.dart';
@@ -35,7 +36,7 @@ final class DesktopController extends ChangeNotifier {
   }) : _clock = clock,
        _today = DayStats(day: _dayOf(clock.now()));
 
-  /// Length of "Für 1 Stunde pausieren".
+  /// Length of "Erinnerungen 1 Stunde aus".
   static const pauseLength = Duration(hours: 1);
 
   final ActivitySource _source;
@@ -71,7 +72,7 @@ final class DesktopController extends ChangeNotifier {
   DayStats _today;
   Brightness _platformBrightness;
   TrayView? _trayView;
-  bool? _menuPaused;
+  _MenuVariant? _menuVariant;
   bool _hadCard = false;
   bool _disposed = false;
 
@@ -205,6 +206,13 @@ final class DesktopController extends ChangeNotifier {
     }
   }
 
+  /// The popover or card content of [mode] was laid out at [size]; the
+  /// window follows it (larger system text, card done, paused popover).
+  void contentSized(WindowMode mode, Size size) {
+    if (_disposed) return;
+    unawaited(_window.fitContent(mode, size));
+  }
+
   Future<void> _hide() async {
     if (_disposed) return;
     _mode = WindowMode.hidden;
@@ -215,13 +223,13 @@ final class DesktopController extends ChangeNotifier {
   /// Starts a break now.
   void startBreakNow() => _engine?.startBreakNow();
 
-  /// Stops counting for an hour.
+  /// Switches the reminders off for an hour (the engine pauses counting).
   void pauseOneHour() => _engine?.pauseFor(pauseLength);
 
-  /// Stops counting until 04:00 tomorrow.
+  /// Switches the reminders off until 04:00 tomorrow.
   void pauseUntilTomorrow() => _engine?.pauseUntilTomorrow();
 
-  /// Ends a pause.
+  /// Switches the reminders back on.
   void resume() => _engine?.resume();
 
   /// Skips the running break (the card's "Überspringen").
@@ -283,22 +291,30 @@ final class DesktopController extends ChangeNotifier {
       _trayView = view;
       await _tray.update(iconAsset: view.iconAsset, tooltip: view.tooltip);
     }
-    final paused = state.phase == EnginePhase.paused;
-    if (paused != _menuPaused) {
-      _menuPaused = paused;
-      await _tray.setMenu(_menu(paused: paused));
+    final variant = switch (state.phase) {
+      EnginePhase.inBreak => _MenuVariant.inBreak,
+      EnginePhase.paused => _MenuVariant.paused,
+      EnginePhase.focusing || EnginePhase.resting || EnginePhase.quietHours => _MenuVariant.focus,
+    };
+    if (variant != _menuVariant) {
+      _menuVariant = variant;
+      await _tray.setMenu(_menu(variant));
     }
   }
 
-  List<TrayMenuEntry> _menu({required bool paused}) => [
+  /// The context menu. During a break it carries the card's actions, because
+  /// the card never takes the keyboard focus: the menu is the way to skip or
+  /// snooze without the mouse.
+  List<TrayMenuEntry> _menu(_MenuVariant variant) => [
     TrayMenuEntry(l10n.trayOpen, () => unawaited(openPopover())),
     const TrayMenuEntry.separator(),
-    if (paused)
-      TrayMenuEntry(l10n.trayResume, resume)
-    else
-      TrayMenuEntry(l10n.trayBreakNow, startBreakNow),
-    TrayMenuEntry(l10n.trayPauseHour, pauseOneHour),
-    TrayMenuEntry(l10n.trayPauseTomorrow, pauseUntilTomorrow),
+    ...switch (variant) {
+      _MenuVariant.focus => [TrayMenuEntry(l10n.trayBreakNow, startBreakNow)],
+      _MenuVariant.inBreak => [TrayMenuEntry(l10n.skip, skip), TrayMenuEntry(l10n.snooze, snooze)],
+      _MenuVariant.paused => [TrayMenuEntry(l10n.trayResume, resume)],
+    },
+    TrayMenuEntry(l10n.trayOffHour, pauseOneHour),
+    TrayMenuEntry(l10n.trayOffTomorrow, pauseUntilTomorrow),
     const TrayMenuEntry.separator(),
     TrayMenuEntry(l10n.traySettings, () => unawaited(openSettings())),
     TrayMenuEntry(l10n.trayQuit, () => unawaited(quit())),
@@ -306,3 +322,6 @@ final class DesktopController extends ChangeNotifier {
 
   static DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 }
+
+/// Which actions the tray menu offers.
+enum _MenuVariant { focus, inBreak, paused }

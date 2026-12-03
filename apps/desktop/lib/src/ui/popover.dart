@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop/src/app/format.dart';
 import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
+import 'package:weitblick_desktop/src/ui/flush_text_button.dart';
 import 'package:weitblick_desktop/src/ui/surface_card.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
 
@@ -40,7 +41,7 @@ class TrayPopover extends StatelessWidget {
   /// "Pause jetzt starten".
   final VoidCallback onStartBreak;
 
-  /// "Für 1 Stunde pausieren".
+  /// "Erinnerungen 1 Stunde aus" (not during a break).
   final VoidCallback onPauseHour;
 
   /// "Fortsetzen".
@@ -62,14 +63,11 @@ class TrayPopover extends StatelessWidget {
     final phase = state.phase;
     final inBreak = phase == EnginePhase.inBreak;
 
+    // Paused has no subtitle: chip and ring already say it.
     final (chip, tone, subtitle) = switch (phase) {
       EnginePhase.focusing => (l10n.chipFocus, WeitblickChipTone.focus, l10n.subtitleFocus),
       EnginePhase.inBreak => (l10n.chipBreak, WeitblickChipTone.breakTime, l10n.subtitleBreak),
-      EnginePhase.paused => (
-        l10n.chipPaused,
-        WeitblickChipTone.neutral,
-        l10n.subtitlePaused(_pausedUntil),
-      ),
+      EnginePhase.paused => (l10n.chipOff, WeitblickChipTone.neutral, null),
       EnginePhase.resting => (l10n.chipResting, WeitblickChipTone.neutral, l10n.subtitleResting),
       EnginePhase.quietHours => (l10n.chipQuiet, WeitblickChipTone.neutral, l10n.subtitleQuiet),
     };
@@ -99,7 +97,8 @@ class TrayPopover extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(l10n.appTitle, style: WeitblickTextStyles.heading.copyWith(color: colors.ink)),
-              Text(subtitle, style: WeitblickTextStyles.bodySm.copyWith(color: colors.inkMuted)),
+              if (subtitle != null)
+                Text(subtitle, style: WeitblickTextStyles.bodySm.copyWith(color: colors.inkMuted)),
             ],
           ),
         ),
@@ -114,7 +113,7 @@ class TrayPopover extends StatelessWidget {
         l10n.nextBreakAt(TimeFormat.clock(now.add(state.untilBreak)), breakLength.inSeconds),
       ),
       EnginePhase.inBreak => (l10n.breakTitle, l10n.breakBody),
-      EnginePhase.paused => (l10n.pausedTitle(_pausedUntil), l10n.pausedBody),
+      EnginePhase.paused => (l10n.pausedTitle, l10n.pausedBody),
       EnginePhase.resting => (l10n.restingTitle, l10n.restingBody),
       EnginePhase.quietHours => (l10n.quietTitle, l10n.quietBody),
     };
@@ -123,9 +122,12 @@ class TrayPopover extends StatelessWidget {
       EnginePhase.inBreak => _breakProgress,
       _ => 0.0,
     };
+    final pausedUntil = state.pausedUntil;
     final ringText = switch (phase) {
       EnginePhase.inBreak => TimeFormat.breakRemaining(state.breakRemaining),
       EnginePhase.focusing => TimeFormat.countdown(state.untilBreak),
+      // The resume time, said once: the title next to the ring reads "bis dahin".
+      EnginePhase.paused when pausedUntil != null => TimeFormat.clock(pausedUntil),
       _ => '–',
     };
 
@@ -142,12 +144,19 @@ class TrayPopover extends StatelessWidget {
               value: ringValue,
               color: inBreak ? colors.horizon : null,
               trackColor: inBreak ? colors.horizonSoft : null,
-              semanticsLabel: l10n.ringLabel,
+              semanticsLabel: phase == EnginePhase.paused ? l10n.ringLabelPaused : l10n.ringLabel,
               semanticsValue: ringText,
               child: ExcludeSemantics(
-                child: Text(
-                  ringText,
-                  style: WeitblickTextStyles.timerSm.copyWith(color: colors.ink),
+                // The ring has a fixed size; large system text shrinks to fit inside it.
+                child: Padding(
+                  padding: const EdgeInsets.all(WeitblickSpacing.space3),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      ringText,
+                      style: WeitblickTextStyles.timerSm.copyWith(color: colors.ink),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -175,13 +184,12 @@ class TrayPopover extends StatelessWidget {
 
     final buttons = switch (phase) {
       EnginePhase.paused => [FilledButton(onPressed: onResume, child: Text(l10n.resume))],
-      EnginePhase.inBreak => [
-        OutlinedButton(onPressed: onSkip, child: Text(l10n.skip)),
-        OutlinedButton(onPressed: onPauseHour, child: Text(l10n.pauseOneHour)),
-      ],
+      // Like the card (D3), which shows the same break: the countdown leads,
+      // skipping is a quiet text button.
+      EnginePhase.inBreak => [FlushTextButton(onPressed: onSkip, label: l10n.skip, atEnd: true)],
       _ => [
         FilledButton(onPressed: onStartBreak, child: Text(l10n.startBreakNow)),
-        OutlinedButton(onPressed: onPauseHour, child: Text(l10n.pauseOneHour)),
+        OutlinedButton(onPressed: onPauseHour, child: Text(l10n.offOneHour)),
       ],
     };
 
@@ -193,7 +201,11 @@ class TrayPopover extends StatelessWidget {
         ),
         const SizedBox(width: WeitblickSpacing.space3),
         Expanded(
-          child: StatTile(value: l10n.screenTimeValue(hours, minutes), label: l10n.statScreenTime),
+          child: StatTile(
+            value: l10n.screenTimeValue(hours, minutes),
+            unit: l10n.screenTimeUnit,
+            label: l10n.statScreenTime,
+          ),
         ),
       ],
     );
@@ -216,16 +228,11 @@ class TrayPopover extends StatelessWidget {
           stats,
           const SizedBox(height: WeitblickSpacing.space2),
           // Pairing status goes on the left once phones can be paired (phase 2).
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(onPressed: onOpenSettings, child: Text(l10n.openSettings)),
-          ),
+          FlushTextButton(onPressed: onOpenSettings, label: l10n.openSettings, atEnd: true),
         ],
       ),
     );
   }
-
-  String get _pausedUntil => state.pausedUntil == null ? '' : TimeFormat.clock(state.pausedUntil!);
 
   double get _breakProgress {
     if (breakLength <= Duration.zero) return 1;

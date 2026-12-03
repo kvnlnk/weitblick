@@ -45,6 +45,27 @@ final class MethodChannelRunner implements RunnerPort {
     }
   }
 
+  /// Limits mouse input to [region] (window coordinates, logical pixels);
+  /// clicks elsewhere pass through to the windows below. `null` takes input
+  /// on the whole window again.
+  Future<void> setInputRegion(Rect? region) async {
+    try {
+      await _channel.invokeMethod<void>(
+        'setInputRegion',
+        region == null
+            ? null
+            : {
+                'x': region.left.floor(),
+                'y': region.top.floor(),
+                'width': region.width.ceil(),
+                'height': region.height.ceil(),
+              },
+      );
+    } on MissingPluginException {
+      // Another runner without the channel: the whole window takes input.
+    }
+  }
+
   @override
   Future<void> beep() async {
     try {

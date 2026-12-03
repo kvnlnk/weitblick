@@ -17,6 +17,12 @@ import 'package:window_manager/window_manager.dart';
 /// shown, which maps it without activation (`gtk_window_set_accept_focus` and
 /// `gtk_window_set_focus_on_map` off), so typing goes on in the focused app.
 ///
+/// Popover and card windows are as large as their content plus the shadow
+/// margin; the runner limits their input region to the card
+/// ([WindowSizes.inputRegion]), so the transparent margin does not swallow
+/// clicks meant for the windows below (X11 delivers clicks on transparent
+/// pixels to the window).
+///
 /// The frame is switched by the runner (`configureWindow`), not by nativeapi's
 /// frameless mode: that one turns the window into a client-side decorated
 /// window with a 132 px shadow gutter (`_GTK_FRAME_EXTENTS`), and on GNOME a
@@ -36,6 +42,7 @@ final class NativeWindowPort implements WindowPort {
   final MethodChannelRunner _runner;
   final PanelEdge _fallbackEdge;
   WindowMode _mode = WindowMode.hidden;
+  final Map<WindowMode, Size> _content = {};
 
   /// GNOME has its panel at the top, most other desktops at the bottom.
   static PanelEdge _guessPanelEdge(Map<String, String> env) {
@@ -56,20 +63,8 @@ final class NativeWindowPort implements WindowPort {
     }
     _mode = mode;
 
-    final (display, work) = _primaryDisplay();
-    final size = WindowSizes.of(mode);
-    var edge = _fallbackEdge;
-    final Rect bounds;
-    switch (mode) {
-      case WindowMode.popover || WindowMode.hidden:
-        final placement = WindowPlacement.popover(size, display, work, fallback: _fallbackEdge);
-        edge = placement.edge;
-        bounds = placement.bounds;
-      case WindowMode.card:
-        bounds = WindowPlacement.card(size, work);
-      case WindowMode.settings:
-        bounds = WindowPlacement.centered(size, work);
-    }
+    final size = _sizeOf(mode);
+    final (bounds, edge) = _place(mode, size);
 
     w
       ..title = title
@@ -79,7 +74,7 @@ final class NativeWindowPort implements WindowPort {
       ..isVisibleOnAllWorkspaces = mode == WindowMode.card
       ..isFocusable = mode != WindowMode.card
       ..isNonActivating = mode == WindowMode.card
-      ..minimumSize = size.toNative()
+      ..minimumSize = bounds.size.toNative()
       ..bounds = bounds.toNative();
 
     if (mode == WindowMode.card) {
@@ -91,7 +86,45 @@ final class NativeWindowPort implements WindowPort {
     }
     // Some window managers ignore the position of a window that was not mapped yet.
     w.bounds = bounds.toNative();
+    await _runner.setInputRegion(framed ? null : WindowSizes.inputRegion(bounds.size));
     return edge;
+  }
+
+  @override
+  Future<void> fitContent(WindowMode mode, Size size) async {
+    if (mode == WindowMode.settings) return;
+    // Whole pixels, rounded up, so the content is never cut off.
+    final whole = Size(size.width.ceilToDouble(), size.height.ceilToDouble());
+    if (_content[_key(mode)] == whole) return;
+    _content[_key(mode)] = whole;
+    if (mode != _mode || !_window.isVisible) return;
+    // Placement caps the window at the work area; FitContent scrolls then.
+    final (bounds, _) = _place(mode, whole);
+    _window
+      ..minimumSize = bounds.size.toNative()
+      ..bounds = bounds.toNative();
+    await _runner.setInputRegion(WindowSizes.inputRegion(bounds.size));
+  }
+
+  /// The hidden window keeps the popover's size.
+  static WindowMode _key(WindowMode mode) => mode == WindowMode.hidden ? WindowMode.popover : mode;
+
+  /// The measured content size of [mode], or the first guess.
+  Size _sizeOf(WindowMode mode) => _content[_key(mode)] ?? WindowSizes.of(mode);
+
+  /// Bounds of a window of [size] in [mode] on the primary display, and the
+  /// panel edge the popover is attached to.
+  (Rect, PanelEdge) _place(WindowMode mode, Size size) {
+    final (display, work) = _primaryDisplay();
+    switch (mode) {
+      case WindowMode.popover || WindowMode.hidden:
+        final placement = WindowPlacement.popover(size, display, work, fallback: _fallbackEdge);
+        return (placement.bounds, placement.edge);
+      case WindowMode.card:
+        return (WindowPlacement.card(size, work), _fallbackEdge);
+      case WindowMode.settings:
+        return (WindowPlacement.centered(size, work), _fallbackEdge);
+    }
   }
 
   @override

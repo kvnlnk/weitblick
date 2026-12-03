@@ -64,6 +64,34 @@ static void method_call_cb(FlMethodChannel* channel, FlMethodCall* method_call,
                                    : GDK_WINDOW_TYPE_HINT_NORMAL);
     }
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (g_strcmp0(method, "setInputRegion") == 0) {
+    // Popover and card: only the card takes mouse input, clicks on the
+    // transparent shadow margin go to the windows below (X11 hands clicks on
+    // transparent pixels to the window). No arguments: the whole window.
+    FlValue* args = fl_method_call_get_args(method_call);
+    if (self->window != nullptr) {
+      GtkWidget* widget = GTK_WIDGET(self->window);
+      if (args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP) {
+        FlValue* x = fl_value_lookup_string(args, "x");
+        FlValue* y = fl_value_lookup_string(args, "y");
+        FlValue* width = fl_value_lookup_string(args, "width");
+        FlValue* height = fl_value_lookup_string(args, "height");
+        if (x != nullptr && y != nullptr && width != nullptr &&
+            height != nullptr) {
+          cairo_rectangle_int_t rect = {
+              static_cast<int>(fl_value_get_int(x)),
+              static_cast<int>(fl_value_get_int(y)),
+              static_cast<int>(fl_value_get_int(width)),
+              static_cast<int>(fl_value_get_int(height))};
+          cairo_region_t* region = cairo_region_create_rectangle(&rect);
+          gtk_widget_input_shape_combine_region(widget, region);
+          cairo_region_destroy(region);
+        }
+      } else {
+        gtk_widget_input_shape_combine_region(widget, nullptr);
+      }
+    }
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else if (g_strcmp0(method, "beep") == 0) {
     GdkDisplay* display = self->window != nullptr
                               ? gtk_widget_get_display(GTK_WIDGET(self->window))
@@ -89,7 +117,7 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   self->window = window;
-  gtk_window_set_default_size(window, 372, 560);
+  gtk_window_set_default_size(window, 372, 540);
   gtk_window_set_title(window, "Weitblick");
   // Undecorated from the start, so the window never gets mapped with a frame;
   // only the settings turn the frame on (configureWindow).

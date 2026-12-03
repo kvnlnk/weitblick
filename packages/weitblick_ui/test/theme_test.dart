@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
 
+import 'contrast_test.dart' show contrast;
 import 'helpers.dart';
 
 void main() {
@@ -39,6 +40,38 @@ void main() {
         expect(all, isNot(contains(colors.horizonSoft)));
       });
 
+      test('an off switch keeps a 3:1 outline and thumb (WCAG 1.4.11)', () {
+        final sw = theme.switchTheme;
+        const off = <WidgetState>{};
+        final outline = sw.trackOutlineColor!.resolve(off)!;
+        final track = sw.trackColor!.resolve(off)!;
+        final thumb = sw.thumbColor!.resolve(off)!;
+        expect(contrast(outline, colors.surfaceRaised), greaterThanOrEqualTo(3));
+        expect(contrast(thumb, track), greaterThanOrEqualTo(3));
+      });
+
+      test('sliders show no stop dots', () {
+        expect(theme.sliderTheme.tickMarkShape, SliderTickMarkShape.noTickMark);
+        expect(theme.sliderTheme.inactiveTrackColor, colors.pineSoft, reason: 'visible track');
+      });
+
+      testWidgets('a slider track is flush with its row and 44 px tall', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Material(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(width: 300, child: Slider(value: 0.5, onChanged: (_) {})),
+              ),
+            ),
+          ),
+        );
+        final size = tester.getSize(find.byType(Slider));
+        expect(size.height, greaterThanOrEqualTo(minTouchTarget));
+        expect(theme.sliderTheme.padding!.horizontal, 0);
+      });
+
       test('uses the bundled fonts', () {
         String? family(TextStyle? s) => s?.fontFamily;
         expect(family(theme.textTheme.displayLarge), 'packages/weitblick_ui/Bricolage Grotesque');
@@ -62,7 +95,7 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               children: [
                 FilledButton(onPressed: () {}, child: const Text('Pause jetzt starten')),
-                OutlinedButton(onPressed: () {}, child: const Text('Für 1 Stunde pausieren')),
+                OutlinedButton(onPressed: () {}, child: const Text('Erinnerungen 1 Stunde aus')),
                 TextButton(onPressed: () {}, child: const Text('Überspringen')),
               ],
             ),
