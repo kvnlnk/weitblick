@@ -74,7 +74,7 @@ final class NativeWindowPort implements WindowPort {
       ..isVisibleOnAllWorkspaces = mode == WindowMode.card
       ..isFocusable = mode != WindowMode.card
       ..isNonActivating = mode == WindowMode.card
-      ..minimumSize = size.toNative()
+      ..minimumSize = bounds.size.toNative()
       ..bounds = bounds.toNative();
 
     if (mode == WindowMode.card) {
@@ -86,7 +86,7 @@ final class NativeWindowPort implements WindowPort {
     }
     // Some window managers ignore the position of a window that was not mapped yet.
     w.bounds = bounds.toNative();
-    await _runner.setInputRegion(framed ? null : WindowSizes.inputRegion(size));
+    await _runner.setInputRegion(framed ? null : WindowSizes.inputRegion(bounds.size));
     return edge;
   }
 
@@ -98,11 +98,12 @@ final class NativeWindowPort implements WindowPort {
     if (_content[_key(mode)] == whole) return;
     _content[_key(mode)] = whole;
     if (mode != _mode || !_window.isVisible) return;
+    // Placement caps the window at the work area; FitContent scrolls then.
     final (bounds, _) = _place(mode, whole);
     _window
-      ..minimumSize = whole.toNative()
+      ..minimumSize = bounds.size.toNative()
       ..bounds = bounds.toNative();
-    await _runner.setInputRegion(WindowSizes.inputRegion(whole));
+    await _runner.setInputRegion(WindowSizes.inputRegion(bounds.size));
   }
 
   /// The hidden window keeps the popover's size.

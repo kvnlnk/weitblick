@@ -10,6 +10,10 @@ import 'package:material_ui/material_ui.dart';
 /// off and no transparent area is left over. Until the window has caught up,
 /// [child] sits at [alignment] (the corner the window is anchored at) and may
 /// be clipped by the window, but never overflows.
+///
+/// The window never grows past the work area: if [child] is taller (very large
+/// system text on a small screen), it scrolls, so every control stays
+/// reachable. The reported size is still the natural one.
 class FitContent extends StatelessWidget {
   /// Creates the wrapper.
   const new({required this.alignment, required this.onSize, required this.child, super.key});
@@ -29,8 +33,9 @@ class FitContent extends StatelessWidget {
     minWidth: 0,
     minHeight: 0,
     maxWidth: double.infinity,
-    maxHeight: double.infinity,
-    child: _SizeReporter(onSize: onSize, child: child),
+    child: SingleChildScrollView(
+      child: _SizeReporter(onSize: onSize, child: child),
+    ),
   );
 }
 

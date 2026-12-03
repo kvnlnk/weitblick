@@ -62,7 +62,27 @@ void main() {
 
   test('a window larger than the work area keeps its top left corner visible', () {
     const work = Rect.fromLTWH(0, 0, 300, 200);
-    final r = WindowPlacement.card(card, work);
+    final r = WindowPlacement.centered(const Size(560, 640), work);
     expect(r.topLeft, Offset.zero);
+  });
+
+  group('content taller than the work area is capped to it', () {
+    const work = Rect.fromLTRB(0, 32, 1366, 768);
+    const tall = Size(372, 900);
+
+    test('popover', () {
+      final p = WindowPlacement.popover(tall, display, work, fallback: PanelEdge.bottom);
+      expect(p.bounds, const Rect.fromLTRB(1366 - 372 - m, 32, 1366 - m, 768));
+    });
+
+    test('card', () {
+      final r = WindowPlacement.card(const Size(432, 900), work);
+      expect(r, const Rect.fromLTRB(1366 - 432 - m, 32, 1366 - m, 768));
+    });
+
+    test('wider than the work area too', () {
+      const small = Rect.fromLTWH(0, 0, 300, 200);
+      expect(WindowPlacement.card(card, small), small);
+    });
   });
 }

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:weitblick_desktop/src/platform/ports.dart';
@@ -23,27 +24,38 @@ abstract final class WindowPlacement {
     return fallback;
   }
 
-  /// The popover of [size] in the right corner next to the panel.
+  /// The popover of [size] in the right corner next to the panel, no larger
+  /// than [workArea] (the content scrolls then, see `FitContent`).
   static Placement popover(Size size, Rect display, Rect workArea, {required PanelEdge fallback}) {
+    final capped = _cap(size, workArea);
     final edge = panelEdge(display, workArea, fallback: fallback);
-    final left = workArea.right - size.width - margin;
+    final left = workArea.right - capped.width - margin;
     final top = edge == PanelEdge.top
         ? workArea.top + margin
-        : workArea.bottom - size.height - margin;
-    return (bounds: _fit(Offset(left, top) & size, workArea), edge: edge);
+        : workArea.bottom - capped.height - margin;
+    return (bounds: _fit(Offset(left, top) & capped, workArea), edge: edge);
   }
 
-  /// The break card of [size] in the bottom right corner, above the taskbar.
-  static Rect card(Size size, Rect workArea) => _fit(
-    Offset(workArea.right - size.width - margin, workArea.bottom - size.height - margin) & size,
-    workArea,
-  );
+  /// The break card of [size] in the bottom right corner, above the taskbar,
+  /// no larger than [workArea] (the content scrolls then, see `FitContent`).
+  static Rect card(Size size, Rect workArea) {
+    final capped = _cap(size, workArea);
+    return _fit(
+      Offset(workArea.right - capped.width - margin, workArea.bottom - capped.height - margin) &
+          capped,
+      workArea,
+    );
+  }
 
   /// The settings window of [size], centered in the work area.
   static Rect centered(Size size, Rect workArea) => _fit(
     Rect.fromCenter(center: workArea.center, width: size.width, height: size.height),
     workArea,
   );
+
+  /// [size], shrunk to fit into [area].
+  static Size _cap(Size size, Rect area) =>
+      Size(math.min(size.width, area.width), math.min(size.height, area.height));
 
   /// Moves [r] into [area] where possible (the top left wins if it is too big).
   static Rect _fit(Rect r, Rect area) {
