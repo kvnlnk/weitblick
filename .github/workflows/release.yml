@@ -1,0 +1,137 @@
+name: Release
+
+# A pushed tag `v*` builds the Linux AppImage and publishes a GitHub Release with it.
+# A tag with a pre-release suffix (`v0.1.0-rc.1`) becomes a pre-release.
+# `workflow_dispatch` is a dry run: it builds the AppImage and uploads it as a workflow
+# artifact, but creates no release.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Determine version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          # The version name in apps/desktop/pubspec.yaml, without the build number.
+          app_version="$(sed -n 's/^version: *\([^+ ]*\).*$/\1/p' apps/desktop/pubspec.yaml)"
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            version="${REF_NAME#v}"
+            # The tag must match the app version (a pre-release suffix is allowed), so the
+            # app never reports a different version than its release.
+            if [[ "${version%%-*}" != "$app_version" ]]; then
+              echo "::error::Tag $REF_NAME does not match version $app_version in apps/desktop/pubspec.yaml"
+              exit 1
+            fi
+          else
+            version="$app_version-dev.$(git rev-parse --short HEAD)"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Bootstrap
+        run: |
+          dart pub global activate melos 8.10.1
+          melos bootstrap
+
+      - name: Build Linux release
+        working-directory: apps/desktop
+        run: flutter build linux --release
+
+      - name: Package AppImage
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          packaging/linux/build_appimage.sh \
+            apps/desktop/build/linux/x64/release/bundle "dist/Weitblick-$VERSION-x86_64.AppImage"
+          (cd dist && sha256sum -- *.AppImage > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Smoke-test AppImage contents
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        working-directory: dist
+        run: |
+          "./Weitblick-$VERSION-x86_64.AppImage" --appimage-extract >/dev/null
+          test -x squashfs-root/AppRun
+          test -x squashfs-root/usr/lib/weitblick/weitblick
+          test -f squashfs-root/de.weitblick.weitblick.desktop
+          rm -rf squashfs-root
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weitblick-linux-${{ steps.version.outputs.version }}
+          path: |
+            dist/*.AppImage
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build-linux
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # Full history and tags, so the release notes can find the previous `v*` tag.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: weitblick-linux-${{ needs.build-linux.outputs.version }}
+          path: dist
+
+      - name: Verify checksums
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          packaging/release_notes.sh "$TAG" > release-notes.md
+          cat release-notes.md
+          prerelease=()
+          if [[ "$TAG" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$TAG" \
+            --verify-tag \
+            --title "Weitblick ${TAG#v}" \
+            --notes-file release-notes.md \
+            "${prerelease[@]}" \
+            dist/*.AppImage dist/SHA256SUMS
