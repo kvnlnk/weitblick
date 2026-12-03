@@ -88,7 +88,7 @@ fetch_verified() {
 }
 
 cache="${WEITBLICK_APPIMAGE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/weitblick-appimage}"
-mkdir -p "$cache"
+cache="$(mkdir -p "$cache" && cd "$cache" && pwd)"  # absolute: the build below runs in $work
 appimagetool="$cache/appimagetool-$APPIMAGETOOL_VERSION-x86_64.AppImage"
 runtime="$cache/runtime-$RUNTIME_VERSION-x86_64"
 fetch_verified "$appimagetool" "$APPIMAGETOOL_URL" "$APPIMAGETOOL_SHA256"

@@ -98,7 +98,8 @@ jobs:
           retention-days: 14
 
   release:
-    if: github.ref_type == 'tag'
+    # Only a pushed tag publishes; a manual run is always a dry run, even on a tag ref.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: build-linux
     runs-on: ubuntu-24.04
     permissions:
