@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Weitblick
+GenericName=Augenpausen
+Comment=Erinnert dich alle 20 Minuten an eine kurze Pause für deine Augen
+Exec=weitblick
+Icon=de.weitblick.weitblick
+Terminal=false
+Categories=Utility;
+Keywords=Augen;Pause;20-20-20;Bildschirm;Erinnerung;
+StartupNotify=false
+StartupWMClass=de.weitblick.weitblick
+X-AppImage-Name=Weitblick
