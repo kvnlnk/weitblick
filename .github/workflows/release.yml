@@ -8,6 +8,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # TEMPORARY: dry run before the merge, remove before merging.
+    branches: [feat/t10-release]
   workflow_dispatch:
 
 concurrency:
