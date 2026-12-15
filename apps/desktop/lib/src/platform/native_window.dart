@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:weitblick_desktop/src/platform/ports.dart';
 import 'package:weitblick_desktop/src/platform/runner_channel.dart';
+import 'package:weitblick_desktop/src/platform/window_fit.dart';
 import 'package:weitblick_desktop/src/platform/window_placement.dart';
 import 'package:weitblick_desktop/src/ui/window_sizes.dart';
 import 'package:window_manager/window_manager.dart';
@@ -27,10 +29,29 @@ import 'package:window_manager/window_manager.dart';
 /// frameless mode: that one turns the window into a client-side decorated
 /// window with a 132 px shadow gutter (`_GTK_FRAME_EXTENTS`), and on GNOME a
 /// dark translucent area then showed behind the transparent card margin.
+///
+/// A resize sent while the window is being mapped, or right after, can be lost
+/// in GTK or the window manager; the break card was seen cut off at the
+/// bottom. So the port decides on the real window bounds, not on the last size
+/// it asked for, checks them again [settleDelay] after it showed or resized the
+/// window, and applies the content's bounds again if they did not stick
+/// ([WindowFit]). Right after a change the real bounds may still lag behind;
+/// applying the same bounds once more is harmless.
 final class NativeWindowPort implements WindowPort {
   /// Wraps the app's [window].
-  new(this._window, this._runner, {PanelEdge? fallbackEdge})
-    : _fallbackEdge = fallbackEdge ?? _guessPanelEdge(Platform.environment);
+  new(
+    this._window,
+    this._runner, {
+    PanelEdge? fallbackEdge,
+    this.settleDelay = const Duration(milliseconds: 300),
+  }) : _fallbackEdge = fallbackEdge ?? _guessPanelEdge(Platform.environment);
+
+  /// How long the window system may take before the port checks that a size
+  /// or position it set has stuck.
+  final Duration settleDelay;
+
+  /// How often in a row the port applies the bounds again before it gives up.
+  static const _maxRetries = 3;
 
   /// The port for the app's own window, or `null` if nativeapi cannot find it.
   static NativeWindowPort? current(MethodChannelRunner runner) {
@@ -42,7 +63,7 @@ final class NativeWindowPort implements WindowPort {
   final MethodChannelRunner _runner;
   final PanelEdge _fallbackEdge;
   WindowMode _mode = WindowMode.hidden;
-  final Map<WindowMode, Size> _content = {};
+  final WindowFit _fit = WindowFit();
 
   /// GNOME has its panel at the top, most other desktops at the bottom.
   static PanelEdge _guessPanelEdge(Map<String, String> env) {
@@ -63,7 +84,7 @@ final class NativeWindowPort implements WindowPort {
     }
     _mode = mode;
 
-    final size = _sizeOf(mode);
+    final size = _fit.sizeOf(mode);
     final (bounds, edge) = _place(mode, size);
 
     w
@@ -87,30 +108,33 @@ final class NativeWindowPort implements WindowPort {
     // Some window managers ignore the position of a window that was not mapped yet.
     w.bounds = bounds.toNative();
     await _runner.setInputRegion(framed ? null : WindowSizes.inputRegion(bounds.size));
+    if (!framed) _verifyLater(mode, _maxRetries);
     return edge;
   }
 
   @override
   Future<void> fitContent(WindowMode mode, Size size) async {
     if (mode == WindowMode.settings) return;
-    // Whole pixels, rounded up, so the content is never cut off.
-    final whole = Size(size.width.ceilToDouble(), size.height.ceilToDouble());
-    if (_content[_key(mode)] == whole) return;
-    _content[_key(mode)] = whole;
+    _fit.measured(mode, size);
+    await _refit(mode, _maxRetries);
+  }
+
+  /// Gives the window showing [mode] the bounds of its content if its real
+  /// bounds differ, then checks again later, at most [retries] times.
+  Future<void> _refit(WindowMode mode, int retries) async {
     if (mode != _mode || !_window.isVisible) return;
     // Placement caps the window at the work area; FitContent scrolls then.
-    final (bounds, _) = _place(mode, whole);
+    final bounds = _fit.correction(mode, _window.bounds.toRect(), (size) => _place(mode, size).$1);
+    if (bounds == null) return;
     _window
       ..minimumSize = bounds.size.toNative()
       ..bounds = bounds.toNative();
     await _runner.setInputRegion(WindowSizes.inputRegion(bounds.size));
+    if (retries > 0) _verifyLater(mode, retries - 1);
   }
 
-  /// The hidden window keeps the popover's size.
-  static WindowMode _key(WindowMode mode) => mode == WindowMode.hidden ? WindowMode.popover : mode;
-
-  /// The measured content size of [mode], or the first guess.
-  Size _sizeOf(WindowMode mode) => _content[_key(mode)] ?? WindowSizes.of(mode);
+  void _verifyLater(WindowMode mode, int retries) =>
+      unawaited(Future<void>.delayed(settleDelay, () => _refit(mode, retries)));
 
   /// Bounds of a window of [size] in [mode] on the primary display, and the
   /// panel edge the popover is attached to.
