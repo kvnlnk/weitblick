@@ -19,11 +19,11 @@ import 'package:window_manager/window_manager.dart';
 /// shown, which maps it without activation (`gtk_window_set_accept_focus` and
 /// `gtk_window_set_focus_on_map` off), so typing goes on in the focused app.
 ///
-/// Popover and card windows are as large as their content plus the shadow
-/// margin; the runner limits their input region to the card
-/// ([WindowSizes.inputRegion]), so the transparent margin does not swallow
-/// clicks meant for the windows below (X11 delivers clicks on transparent
-/// pixels to the window).
+/// Popover and card windows are as large as their content has been at most
+/// ([WindowFit]), plus the shadow margin; the runner limits their input region
+/// to the card ([WindowSizes.inputRegion]), so the transparent area does not
+/// swallow clicks meant for the windows below (X11 delivers clicks on
+/// transparent pixels to the window).
 ///
 /// The frame is switched by the runner (`configureWindow`), not by nativeapi's
 /// frameless mode: that one turns the window into a client-side decorated
@@ -107,8 +107,12 @@ final class NativeWindowPort implements WindowPort {
     }
     // Some window managers ignore the position of a window that was not mapped yet.
     w.bounds = bounds.toNative();
-    await _runner.setInputRegion(framed ? null : WindowSizes.inputRegion(bounds.size));
-    if (!framed) _verifyLater(mode, _maxRetries);
+    if (framed) {
+      await _runner.setInputRegion(null);
+    } else {
+      await _limitInput(mode, bounds.size, edge);
+      _verifyLater(mode, _maxRetries);
+    }
     return edge;
   }
 
@@ -124,14 +128,26 @@ final class NativeWindowPort implements WindowPort {
   Future<void> _refit(WindowMode mode, int retries) async {
     if (mode != _mode || !_window.isVisible) return;
     // Placement caps the window at the work area; FitContent scrolls then.
+    final (wanted, edge) = _place(mode, _fit.sizeOf(mode));
+    // Also without a correction: the content may have changed inside the window.
+    await _limitInput(mode, wanted.size, edge);
+    if (mode != _mode || !_window.isVisible) return;
     final bounds = _fit.correction(mode, _window.bounds.toRect(), (size) => _place(mode, size).$1);
     if (bounds == null) return;
     _window
       ..minimumSize = bounds.size.toNative()
       ..bounds = bounds.toNative();
-    await _runner.setInputRegion(WindowSizes.inputRegion(bounds.size));
     if (retries > 0) _verifyLater(mode, retries - 1);
   }
+
+  /// Lets only the card of [mode] take clicks, in a window of size [window].
+  Future<void> _limitInput(WindowMode mode, Size window, PanelEdge edge) => _runner.setInputRegion(
+    WindowSizes.inputRegion(
+      window,
+      content: _fit.contentOf(mode),
+      anchor: mode == WindowMode.card ? PanelEdge.bottom : edge,
+    ),
+  );
 
   void _verifyLater(WindowMode mode, int retries) =>
       unawaited(Future<void>.delayed(settleDelay, () => _refit(mode, retries)));

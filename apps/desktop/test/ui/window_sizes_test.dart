@@ -102,8 +102,57 @@ void main() {
 
   test('only the card itself takes clicks, not the transparent margin around it', () {
     const window = Size(432, 162);
-    expect(WindowSizes.inputRegion(window), const Rect.fromLTWH(16, 16, 400, 130));
+    for (final anchor in PanelEdge.values) {
+      expect(
+        WindowSizes.inputRegion(window, content: window, anchor: anchor),
+        const Rect.fromLTWH(16, 16, 400, 130),
+      );
+    }
   });
+
+  test('a window taller than its content passes clicks through next to the card', () {
+    const window = Size(432, 226);
+    const content = Size(432, 162);
+    expect(
+      WindowSizes.inputRegion(window, content: content, anchor: PanelEdge.bottom),
+      const Rect.fromLTWH(16, 80, 400, 130),
+    );
+    expect(
+      WindowSizes.inputRegion(window, content: content, anchor: PanelEdge.top),
+      const Rect.fromLTWH(16, 16, 400, 130),
+    );
+  });
+
+  test('content larger than the window (it scrolls) takes clicks on the whole card', () {
+    const window = Size(432, 200);
+    expect(
+      WindowSizes.inputRegion(window, content: const Size(432, 400), anchor: PanelEdge.bottom),
+      const Rect.fromLTWH(16, 16, 400, 168),
+    );
+  });
+
+  // An exact guess spares the window a resize right after it was shown.
+  testWidgets(
+    'the first guess is the height at the default text size',
+    (tester) async {
+      final popover = await fitWindow(
+        tester,
+        samplePopover(EnginePhase.focusing, owl),
+        alignment: Alignment.topRight,
+        textScale: 1,
+      );
+      expect(popover.height.ceil(), WindowSizes.popover.height);
+      final card = await fitWindow(
+        tester,
+        sampleCard(runningCard, owl),
+        alignment: Alignment.bottomRight,
+        textScale: 1,
+      );
+      expect(card.height.ceil(), WindowSizes.card.height);
+    },
+    // Buttons are less tall on desktop platforms.
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
 
   test('settings window is 560x640 as in D4', () {
     expect(WindowSizes.of(WindowMode.settings), const Size(560, 640));
