@@ -40,6 +40,20 @@ static gboolean focus_out_event_cb(GtkWidget* widget, GdkEvent* event,
   return FALSE;
 }
 
+// Removes the frame size the window manager noted on the window.
+//
+// Mutter sets _NET_FRAME_EXTENTS for the settings window's title bar and leaves
+// it there when the same window is shown again without a frame. GDK trusts the
+// property, so nativeapi took a title bar that is no longer there off the
+// height, and popover and card were cut off at the bottom. Reading the bounds
+// back adds the same amount, so Dart cannot notice it.
+static void clear_frame_extents(GtkWindow* window) {
+  GdkWindow* gdk_window = gtk_widget_get_window(GTK_WIDGET(window));
+  if (gdk_window == nullptr) return;
+  gdk_property_delete(gdk_window,
+                      gdk_atom_intern_static_string("_NET_FRAME_EXTENTS"));
+}
+
 // Calls from Dart.
 static void method_call_cb(FlMethodChannel* channel, FlMethodCall* method_call,
                            gpointer user_data) {
@@ -58,6 +72,7 @@ static void method_call_cb(FlMethodChannel* channel, FlMethodCall* method_call,
     if (self->window != nullptr && decorated != nullptr &&
         notification != nullptr) {
       gtk_window_set_decorated(self->window, fl_value_get_bool(decorated));
+      if (!fl_value_get_bool(decorated)) clear_frame_extents(self->window);
       gtk_window_set_type_hint(self->window,
                                fl_value_get_bool(notification)
                                    ? GDK_WINDOW_TYPE_HINT_NOTIFICATION
