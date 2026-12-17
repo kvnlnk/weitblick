@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
 
 // ignore_for_file: type=lint
 
@@ -90,7 +91,7 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('de')];
+  static const List<Locale> supportedLocales = <Locale>[Locale('de'), Locale('en')];
 
   /// Name of the app.
   ///
@@ -560,6 +561,30 @@ abstract class AppLocalizations {
   /// **'Dunkel'**
   String get themeDark;
 
+  /// Setting: language of the app.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprache'**
+  String get settingLanguage;
+
+  /// Language: follow the system.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatisch'**
+  String get languageSystem;
+
+  /// Language: German. Always in its own language.
+  ///
+  /// In de, this message translates to:
+  /// **'Deutsch'**
+  String get languageGerman;
+
+  /// Language: English. Always in its own language.
+  ///
+  /// In de, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
   /// Settings section.
   ///
   /// In de, this message translates to:
@@ -643,6 +668,42 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Lizenzen anzeigen'**
   String get aboutLicenses;
+
+  /// Welcome window title on the first start.
+  ///
+  /// In de, this message translates to:
+  /// **'Willkommen bei Weitblick'**
+  String get welcomeTitle;
+
+  /// Welcome: explains the 20-20-20 rule.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle 20 Minuten erinnert dich Weitblick daran, 20 Sekunden auf etwas zu schauen, das mindestens 6 Meter weg ist. So ruhen sich deine Augen aus.'**
+  String get welcomeBody;
+
+  /// Welcome: where to find the app when the system has a tray.
+  ///
+  /// In de, this message translates to:
+  /// **'Du findest die Eule im Infobereich deiner Taskleiste. Klick sie an, um Weitblick zu öffnen.'**
+  String get welcomeTray;
+
+  /// Welcome: how to reopen the app when the system has no tray.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein System zeigt kein Tray-Symbol an. Starte Weitblick einfach noch einmal, dann öffnet sich das Fenster.'**
+  String get welcomeNoTray;
+
+  /// Welcome button: start a first break.
+  ///
+  /// In de, this message translates to:
+  /// **'Pause ausprobieren'**
+  String get welcomeTry;
+
+  /// Welcome button: close the welcome and start counting.
+  ///
+  /// In de, this message translates to:
+  /// **'Loslegen'**
+  String get welcomeStart;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -654,7 +715,7 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['de'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['de', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -665,6 +726,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'de':
       return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
   }
 
   throw FlutterError(
