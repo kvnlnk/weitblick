@@ -109,3 +109,9 @@ cd apps/desktop && flutter run -d linux
 
 The pictures above come from the real widgets. After a change to the interface, render them again with
 `dart run tool/gen_showcase.dart`.
+
+## License
+
+[MIT](LICENSE). Two parts keep their own license: the bundled fonts in
+`packages/weitblick_ui/assets/fonts` (SIL Open Font License 1.1) and the review command in
+`.claude/commands/pr-review.md` (Apache License 2.0, see `.claude/third-party`).
