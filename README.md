@@ -11,7 +11,7 @@ corner and never takes the keyboard focus.
   <img src="assets/showcase/break-light.gif" alt="Someone types in an editor while the ring around the owl in the tray fills up. A small card appears in the bottom right corner, the owl looks into the distance and 20 seconds count down. Then the card says Gut gemacht (well done) and closes.">
 </picture>
 
-<sub>20 minutes and one break in 13 seconds: the app's own card and tray icon on a drawn desktop.</sub>
+<sub>Sped up: in the app, a break comes every 20 minutes and lasts 20 seconds.</sub>
 
 | Platform | Status |
 | --- | --- |
