@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Packages the Flutter Linux release bundle of Weitblick as an x86_64 AppImage.
+# Packages the Flutter Linux release bundle of Weitblick as an AppImage for the
+# architecture of this host (x86_64 or aarch64; Flutter cannot cross-compile here).
 #
 # Usage (from anywhere):
 #
@@ -37,11 +38,25 @@ set -euo pipefail
 
 # Pinned tools. Update version, URL and SHA-256 together.
 readonly APPIMAGETOOL_VERSION="1.9.1"
-readonly APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-x86_64.AppImage"
-readonly APPIMAGETOOL_SHA256="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 readonly RUNTIME_VERSION="20251108"
-readonly RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/${RUNTIME_VERSION}/runtime-x86_64"
-readonly RUNTIME_SHA256="2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
+arch="$(uname -m)"
+readonly arch
+case "$arch" in
+  x86_64)
+    readonly APPIMAGETOOL_SHA256="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+    readonly RUNTIME_SHA256="2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
+    ;;
+  aarch64)
+    readonly APPIMAGETOOL_SHA256="f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158"
+    readonly RUNTIME_SHA256="00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444"
+    ;;
+  *)
+    echo "error: only x86_64 and aarch64 hosts are supported (got $arch)" >&2
+    exit 1
+    ;;
+esac
+readonly APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-${arch}.AppImage"
+readonly RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/${RUNTIME_VERSION}/runtime-${arch}"
 
 readonly APP_ID="de.weitblick.weitblick"
 readonly BINARY="weitblick"
@@ -56,8 +71,6 @@ if [[ $# -ne 2 ]]; then
   echo "usage: $0 <flutter-bundle-dir> <output.AppImage>" >&2
   exit 2
 fi
-
-[[ "$(uname -m)" == "x86_64" ]] || die "only x86_64 hosts are supported (got $(uname -m))"
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
@@ -89,8 +102,8 @@ fetch_verified() {
 
 cache="${WEITBLICK_APPIMAGE_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/weitblick-appimage}"
 cache="$(mkdir -p "$cache" && cd "$cache" && pwd)"  # absolute: the build below runs in $work
-appimagetool="$cache/appimagetool-$APPIMAGETOOL_VERSION-x86_64.AppImage"
-runtime="$cache/runtime-$RUNTIME_VERSION-x86_64"
+appimagetool="$cache/appimagetool-$APPIMAGETOOL_VERSION-$arch.AppImage"
+runtime="$cache/runtime-$RUNTIME_VERSION-$arch"
 fetch_verified "$appimagetool" "$APPIMAGETOOL_URL" "$APPIMAGETOOL_SHA256"
 fetch_verified "$runtime" "$RUNTIME_URL" "$RUNTIME_SHA256"
 chmod +x "$appimagetool"
@@ -131,6 +144,6 @@ if [[ -n "$missing" ]]; then
 fi
 
 rm -f "$output"
-ARCH=x86_64 "$tool" --no-appstream --runtime-file "$runtime" "$appdir" "$output"
+ARCH="$arch" "$tool" --no-appstream --runtime-file "$runtime" "$appdir" "$output"
 chmod +x "$output"
 echo "Built $output"
