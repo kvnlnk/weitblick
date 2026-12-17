@@ -3,12 +3,87 @@
 **20 Minuten Fokus. 20 Sekunden Horizont.**
 
 Weitblick reminds you of the 20-20-20 rule: every 20 minutes of screen time, look at something
-about 6 meters away for 20 seconds. Tray app for Linux and Windows, app for Android and iOS. Each
-works on its own; pairing PC and phone is optional (later).
+about 6 meters away for 20 seconds. It lives in the tray, shows a small card in the bottom right
+corner and never takes the keyboard focus.
 
-Work in progress. Development notes are in `CLAUDE.md`, the plan in `TASKS.md`.
+| Platform | Status |
+| --- | --- |
+| Linux (x86_64, aarch64) | available as an AppImage, tested on Ubuntu with GNOME |
+| Windows | planned |
+| Android, iOS | planned |
+
+Each app works on its own; pairing PC and phone will be optional. The app is in German for now.
+
+## Install on Linux
+
+1. Download the AppImage for your machine from the
+   [releases](https://github.com/kvnlnk/weitblick/releases): `x86_64` for Intel and AMD, `aarch64`
+   for ARM. `uname -m` prints which one you have.
+2. Put it where it can stay, under a name without the version, and make it executable:
+
+   ```sh
+   mkdir -p ~/Applications
+   mv ~/Downloads/Weitblick-*.AppImage ~/Applications/Weitblick.AppImage
+   chmod +x ~/Applications/Weitblick.AppImage
+   ```
+
+3. Start it. The owl appears in the tray.
+
+Weitblick starts with your session by default. The autostart entry points to the file you started,
+so keep the same path when you update. If you move the file, turn "Mit dem System starten" in the
+settings off and on again.
+
+To check a download, put `SHA256SUMS` from the same release next to it, before renaming:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+### Requirements
+
+- **GTK 3**, which desktop distributions normally include.
+- **A tray.** On GNOME this needs the extension
+  [AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/).
+  Ubuntu ships it turned on; on other distributions with GNOME, such as Fedora, install it first.
+  Without it there is no icon; starting Weitblick a second time still opens its window.
+- **FUSE 3** (`fusermount3`, package `fuse3`) to run the AppImage directly. Without it, start the file
+  with `--appimage-extract-and-run`.
+- **XWayland** in a Wayland session. Weitblick uses it because Wayland does not let an app place its
+  own window in a corner.
+
+### Remove
+
+Choose "Beenden" in the tray menu, then delete the AppImage and these files:
+
+```sh
+rm -f ~/.config/autostart/weitblick.desktop
+rm -rf ~/.local/share/de.weitblick.weitblick   # settings and statistics
+```
+
+## Use
+
+- **Click the owl** for the menu: start a break now ("Pause jetzt"), turn reminders off for an hour or
+  until tomorrow, or open the settings. "Weitblick öffnen" shows the time until the next break and
+  today's numbers.
+- **When the card appears**, look into the distance until it says "Gut gemacht". You can skip the break
+  or ask to be reminded in 5 minutes.
+- **Being away counts.** After 5 minutes without input, or when you lock the screen, the interval
+  starts over.
+- **In the settings** you can change the interval and break length, and set quiet hours.
+
+## Known limits
+
+- "Erinnerung bei Vollbild-Apps verschieben" has no effect on Linux yet.
+- KDE Plasma and other desktops are not tested yet.
+
+## Privacy
+
+Everything stays on your computer, in `~/.local/share/de.weitblick.weitblick`. Weitblick has no
+account, no server and no tracking.
 
 ## Development
+
+Development notes are in `CLAUDE.md`, the plan in `TASKS.md`.
 
 Requirements: Flutter 3.50.1 (see `.fvmrc`), melos (`dart pub global activate melos`), and for
 Linux builds `clang cmake ninja-build pkg-config libgtk-3-dev`.

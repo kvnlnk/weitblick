@@ -266,3 +266,16 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 - [ ] Ruhezeiten und "Bis morgen aus" funktionieren auf allen Plattformen
 - [ ] Dunkles Theme überall lesbar
 - [ ] Keine Netzwerkanfragen im MVP (z. B. mit Proxy oder Firewall-Log geprüft)
+
+**Stand Linux (17.12.2026, Ubuntu 26.04 arm64, GNOME 50.1).** Die Haken oben bleiben offen, bis ein Punkt auf allen Plattformen geprüft ist.
+
+| Punkt | Stand |
+| --- | --- |
+| 20 Minuten tippen, Karte, Fokus, Statistik | teilweise: Karte unten rechts, "Gut gemacht" und Statistik mit "Pause jetzt" geprüft, Fokus in #9 von Hand; ein echtes Intervall von 20 Minuten fehlt |
+| 6 Minuten weg, Intervall startet neu | nur per Test; Leerlauf-Erkennung läuft (Mutter, logind) |
+| Vollbild verschiebt höchstens 10 Minuten | fehlt: unter Linux gibt es noch keine Vollbild-Erkennung |
+| Nie zweimal dieselbe Animation | geprüft: 33 Pausen hintereinander ohne Wiederholung |
+| "Bewegung reduzieren" | nur per Test |
+| Ruhezeiten und "Bis morgen aus" | nur per Test |
+| Dunkles Theme lesbar | geprüft: Popover, Karte, oberer Teil der Einstellungen |
+| Keine Netzwerkanfragen | kein Netzwerkcode in App und Paketen, keine offene Verbindung bei laufender App; kein Proxy- oder Firewall-Log |
