@@ -64,6 +64,15 @@ void main() {
       expect(h.tray.icon, 'assets/tray/dark/weitblick-tray-focus-0-24.png');
     });
 
+    test('uses the size and the brightness of the panel', () async {
+      final h = Harness();
+      h.tray
+        ..iconSize = 16
+        ..panelBrightness = Brightness.dark;
+      await h.start();
+      expect(h.tray.icon, 'assets/tray/dark/weitblick-tray-focus-0-16.png');
+    });
+
     test('shows the break and the paused state', () async {
       final h = Harness();
       await h.start();
@@ -251,6 +260,40 @@ void main() {
       expect(h.window.visible, WindowMode.hidden);
     });
 
+    test('a click on the tray icon opens it', () async {
+      final h = Harness();
+      await h.start();
+      h.tray.clickIcon();
+      await h.settle();
+      expect(h.window.visible, WindowMode.popover);
+    });
+
+    test('the click on the tray icon that takes its focus closes it', () async {
+      final h = Harness();
+      await h.start();
+      await h.controller.openPopover();
+      h.runner.emit(RunnerEvent.focusLost);
+      h.clock.advance(const Duration(milliseconds: 120));
+      h.tray.clickIcon();
+      await h.settle();
+      expect(h.window.visible, WindowMode.hidden);
+
+      h.tray.clickIcon();
+      await h.settle();
+      expect(h.window.visible, WindowMode.popover, reason: 'the next click opens it again');
+    });
+
+    test('a later click on the tray icon opens it again', () async {
+      final h = Harness();
+      await h.start();
+      await h.controller.openPopover();
+      h.runner.emit(RunnerEvent.focusLost);
+      h.clock.advance(const Duration(seconds: 1));
+      h.tray.clickIcon();
+      await h.settle();
+      expect(h.window.visible, WindowMode.popover);
+    });
+
     test('remembers the panel edge', () async {
       final h = Harness();
       h.window.edge = PanelEdge.bottom;
@@ -305,6 +348,15 @@ void main() {
       );
       expect(h.settingsRepository.current.interval, WeitblickSettings.intervalMax);
     });
+  });
+
+  test('a start with --quit ends the running app', () async {
+    final h = Harness();
+    await h.start();
+    h.runner.emit(RunnerEvent.quitRequested);
+    await h.settle();
+    expect(h.tray.disposed, isTrue);
+    expect(h.source.isRunning, isFalse);
   });
 
   test('quit removes the tray icon and stops the source', () async {

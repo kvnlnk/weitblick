@@ -39,6 +39,10 @@ final class DesktopController extends ChangeNotifier {
   /// Length of "Erinnerungen 1 Stunde aus".
   static const pauseLength = Duration(hours: 1);
 
+  /// A click on the tray icon this soon after the popover lost the focus is
+  /// the click that took the focus: it closes the popover.
+  static const trayClickGrace = Duration(milliseconds: 500);
+
   final ActivitySource _source;
   final SettingsRepository _settingsRepository;
   final StatsRepository _stats;
@@ -74,6 +78,7 @@ final class DesktopController extends ChangeNotifier {
   TrayView? _trayView;
   _MenuVariant? _menuVariant;
   bool _hadCard = false;
+  DateTime? _popoverLostFocusAt;
   bool _disposed = false;
 
   /// What the window shows.
@@ -123,7 +128,8 @@ final class DesktopController extends ChangeNotifier {
       ..add(engine.states.listen(_onState))
       ..add(engine.records.listen((_) => unawaited(refreshToday())))
       ..add(_settingsRepository.watch().listen(_onSettings))
-      ..add(_runner.events.listen(_onRunnerEvent));
+      ..add(_runner.events.listen(_onRunnerEvent))
+      ..add(_tray.clicks.listen((_) => _onTrayClick()));
     presenter.card.addListener(_onCard);
     await _source.start();
     await _syncAutostart();
@@ -151,12 +157,28 @@ final class DesktopController extends ChangeNotifier {
       case RunnerEvent.activated:
         unawaited(openPopover());
       case RunnerEvent.focusLost:
-        if (_mode == WindowMode.popover) unawaited(closeWindow());
+        if (_mode == WindowMode.popover) {
+          _popoverLostFocusAt = _clock.now();
+          unawaited(closeWindow());
+        }
       case RunnerEvent.closeRequested:
         // The runner already hid the window.
         _mode = WindowMode.hidden;
         notifyListeners();
         if (presenter.card.value != null) unawaited(_show(WindowMode.card));
+      case RunnerEvent.quitRequested:
+        unawaited(quit());
+    }
+  }
+
+  /// Opens the popover, or closes it if it is (or was until this click) open.
+  void _onTrayClick() {
+    final lostFocusAt = _popoverLostFocusAt;
+    _popoverLostFocusAt = null;
+    if (_mode == WindowMode.popover) {
+      unawaited(closeWindow());
+    } else if (lostFocusAt == null || _clock.now().difference(lostFocusAt) > trayClickGrace) {
+      unawaited(openPopover());
     }
   }
 
@@ -286,7 +308,12 @@ final class DesktopController extends ChangeNotifier {
     final engine = _engine;
     if (engine == null || _disposed) return;
     final state = engine.current;
-    final view = TrayView.of(state, brightness: _platformBrightness, l10n: l10n);
+    final view = TrayView.of(
+      state,
+      brightness: _tray.panelBrightness ?? _platformBrightness,
+      l10n: l10n,
+      iconSize: _tray.iconSize,
+    );
     if (view != _trayView) {
       _trayView = view;
       await _tray.update(iconAsset: view.iconAsset, tooltip: view.tooltip);

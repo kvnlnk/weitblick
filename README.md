@@ -16,7 +16,7 @@ corner and never takes the keyboard focus.
 | Platform | Status |
 | --- | --- |
 | Linux (x86_64, aarch64) | available as an AppImage, tested on Ubuntu with GNOME |
-| Windows | planned |
+| Windows 10 (1809) and 11 (x64) | available as an installer or ZIP, tested on Windows 11 |
 | Android, iOS | planned |
 
 Each app works on its own; pairing PC and phone will be optional. The app is in German for now.
@@ -67,11 +67,28 @@ rm -f ~/.config/autostart/weitblick.desktop
 rm -rf ~/.local/share/de.weitblick.weitblick   # settings and statistics
 ```
 
+## Install on Windows
+
+1. Download `Weitblick-<version>-windows-x64-setup.exe` from the
+   [releases](https://github.com/kvnlnk/weitblick/releases) and run it. It installs for your user only
+   and needs no administrator rights.
+2. The files are not signed, so SmartScreen may warn you. "Weitere Informationen", then "Trotzdem
+   ausführen" starts the installer.
+3. The owl appears in the tray. Windows puts new icons behind the arrow next to the clock; drag the
+   owl onto the taskbar to keep it in sight.
+
+Without installing: unpack the ZIP from the same release to a place where it can stay and start
+`weitblick.exe`.
+
+To update, run the new installer; it ends the running app first. To remove Weitblick, use the Windows
+settings ("Installierte Apps"). Your settings and statistics stay in `%APPDATA%\Weitblick` until you
+delete that folder. If you used the ZIP, turn "Mit dem System starten" off before you delete it.
+
 ## Use
 
-- **Click the owl** for the menu: start a break now ("Pause jetzt"), turn reminders off for an hour or
-  until tomorrow, or open the settings. "Weitblick öffnen" shows the time until the next break and
-  today's numbers.
+- **Click the owl** for the menu (on Windows with the right button): start a break now ("Pause jetzt"),
+  turn reminders off for an hour or until tomorrow, or open the settings. "Weitblick öffnen", on
+  Windows also a left click, shows the time until the next break and today's numbers.
 - **When the card appears**, look into the distance until it says "Gut gemacht". You can skip the break
   or ask to be reminded in 5 minutes.
 - **Being away counts.** After 5 minutes without input, or when you lock the screen, the interval
@@ -90,21 +107,31 @@ rm -rf ~/.local/share/de.weitblick.weitblick   # settings and statistics
 
 ## Privacy
 
-Everything stays on your computer, in `~/.local/share/de.weitblick.weitblick`. Weitblick has no
-account, no server and no tracking.
+Everything stays on your computer, in `~/.local/share/de.weitblick.weitblick` (Linux) or
+`%APPDATA%\Weitblick` (Windows). Weitblick has no account, no server and no tracking.
 
 ## Development
 
 Development notes are in `CLAUDE.md`, the plan in `TASKS.md`.
 
 Requirements: Flutter 3.50.1 (see `.fvmrc`), melos (`dart pub global activate melos`), and for
-Linux builds `clang cmake ninja-build pkg-config libgtk-3-dev`.
+Linux builds `clang cmake ninja-build pkg-config libgtk-3-dev`, for Windows builds Visual Studio 2022
+with "Desktop development with C++".
 
 ```sh
 melos bootstrap
 melos run analyze
 melos run test
-cd apps/desktop && flutter run -d linux
+cd apps/desktop && flutter run -d linux   # or -d windows
+```
+
+The golden tests compare with Linux renderings and fail on other systems.
+
+To build the Windows installer and ZIP, in PowerShell:
+
+```powershell
+cd apps/desktop; flutter build windows --release; cd ../..
+packaging/windows/build_installer.ps1 -Bundle apps/desktop/build/windows/x64/runner/Release -Version 0.1.0 -OutputDir build/windows
 ```
 
 The pictures above come from the real widgets. After a change to the interface, render them again with

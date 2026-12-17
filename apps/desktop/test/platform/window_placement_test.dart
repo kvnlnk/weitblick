@@ -37,6 +37,31 @@ void main() {
       );
     });
 
+    group('Windows: next to the tray icon', () {
+      const work = Rect.fromLTRB(0, 0, 1920, 1032);
+      Rect at(double x, {double y = 1044}) => WindowPlacement.popover(
+        popover,
+        display,
+        work,
+        fallback: PanelEdge.bottom,
+        anchor: Rect.fromLTWH(x, y, 24, 24),
+      ).bounds;
+
+      test('centered on the icon where there is room', () {
+        expect(at(1400).center.dx, 1412);
+        expect(at(1400).bottom, 1032 - m);
+      });
+
+      test('kept on the screen at both ends', () {
+        expect(at(1860).right, 1920 - m);
+        expect(at(20).left, m);
+      });
+
+      test('an icon on another display is ignored', () {
+        expect(at(2400).right, 1920 - m);
+      });
+    });
+
     test('on a second display to the left of the primary one', () {
       const left = Rect.fromLTWH(-1280, 0, 1280, 1024);
       const work = Rect.fromLTRB(-1280, 28, 0, 1024);

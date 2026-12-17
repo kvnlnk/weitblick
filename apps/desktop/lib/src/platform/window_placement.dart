@@ -10,6 +10,7 @@ typedef Placement = ({Rect bounds, PanelEdge edge});
 ///
 /// Linux panels do not report the tray icon's position, so the popover goes
 /// to the right corner on the side where the work area is cut off by a panel.
+/// On Windows the icon's position is known and the popover opens next to it.
 abstract final class WindowPlacement {
   /// Gap between the window and the screen edge or panel.
   static const double margin = 8;
@@ -24,12 +25,23 @@ abstract final class WindowPlacement {
     return fallback;
   }
 
-  /// The popover of [size] in the right corner next to the panel, no larger
-  /// than [workArea] (the content scrolls then, see `FitContent`).
-  static Placement popover(Size size, Rect display, Rect workArea, {required PanelEdge fallback}) {
+  /// The popover of [size] next to the panel, no larger than [workArea] (the
+  /// content scrolls then, see `FitContent`): centered on the tray icon at
+  /// [anchor] as far as the margin allows, in the right corner without one.
+  static Placement popover(
+    Size size,
+    Rect display,
+    Rect workArea, {
+    required PanelEdge fallback,
+    Rect? anchor,
+  }) {
     final capped = _cap(size, workArea);
     final edge = panelEdge(display, workArea, fallback: fallback);
-    final left = workArea.right - capped.width - margin;
+    final right = workArea.right - capped.width - margin;
+    // An icon on another display is no help.
+    final left = anchor == null || !display.overlaps(anchor)
+        ? right
+        : math.max(workArea.left + margin, math.min(anchor.center.dx - capped.width / 2, right));
     final top = edge == PanelEdge.top
         ? workArea.top + margin
         : workArea.bottom - capped.height - margin;

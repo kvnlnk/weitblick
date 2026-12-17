@@ -46,3 +46,29 @@ jobs:
       - name: Build Linux (smoke test)
         working-directory: apps/desktop
         run: flutter build linux --release
+
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Bootstrap
+        shell: bash
+        run: |
+          dart pub global activate melos 8.10.1
+          dart pub global run melos bootstrap
+
+      # The goldens are Linux renderings, so the full test run stays in the job above.
+      - name: Test Windows probes
+        working-directory: packages/weitblick_desktop_platform
+        run: dart test test/windows_probes_test.dart
+
+      - name: Build Windows (smoke test)
+        working-directory: apps/desktop
+        run: flutter build windows --release

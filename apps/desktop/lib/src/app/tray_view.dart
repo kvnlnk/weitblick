@@ -10,8 +10,14 @@ final class TrayView {
   const new({required this.iconAsset, required this.tooltip});
 
   /// The icon and tooltip for [state]. The icon set follows the system
-  /// [brightness] (the panel), not the app theme.
-  factory of(EngineState state, {required Brightness brightness, required AppLocalizations l10n}) {
+  /// [brightness] (the panel), not the app theme; [iconSize] is the edge length
+  /// the tray wants.
+  factory of(
+    EngineState state, {
+    required Brightness brightness,
+    required AppLocalizations l10n,
+    int iconSize = TrayView.iconSize,
+  }) {
     final set = brightness == Brightness.dark ? 'dark' : 'light';
     String icon(String name) => 'assets/tray/$set/weitblick-tray-$name-$iconSize.png';
     return switch (state.phase) {
@@ -39,6 +45,9 @@ final class TrayView {
 
   /// Edge length of the tray icons used on Linux.
   static const iconSize = 24;
+
+  /// Every edge length the icons come in.
+  static const iconSizes = [16, 24, 32];
 
   @override
   bool operator ==(Object other) =>
