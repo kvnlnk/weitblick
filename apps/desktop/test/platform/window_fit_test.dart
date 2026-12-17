@@ -28,6 +28,37 @@ void main() {
       final fit = WindowFit()..measured(WindowMode.popover, const Size(372, 500));
       expect(fit.sizeOf(WindowMode.hidden), const Size(372, 500));
     });
+
+    // Regression: the window shrank when the break was over. GTK sends the move
+    // and the resize one after the other, so GNOME pushed the still tall window
+    // up to keep it on screen, and the card jumped.
+    test('the window keeps its size when the content shrinks', () {
+      final fit = WindowFit()
+        ..measured(WindowMode.card, running)
+        ..measured(WindowMode.card, done);
+      expect(fit.sizeOf(WindowMode.card), running);
+      expect(fit.correction(WindowMode.card, place(running), place), isNull);
+    });
+
+    test('the window grows in each direction on its own', () {
+      final fit = WindowFit()
+        ..measured(WindowMode.card, const Size(432, 162))
+        ..measured(WindowMode.card, const Size(400, 226));
+      expect(fit.sizeOf(WindowMode.card), running);
+    });
+  });
+
+  group('contentOf', () {
+    test('follows the content, also when it shrinks', () {
+      final fit = WindowFit()
+        ..measured(WindowMode.card, running)
+        ..measured(WindowMode.card, done);
+      expect(fit.contentOf(WindowMode.card), done);
+    });
+
+    test('first guess until the content was measured', () {
+      expect(WindowFit().contentOf(WindowMode.card), WindowSizes.card);
+    });
   });
 
   group('correction', () {

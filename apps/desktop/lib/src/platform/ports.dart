@@ -74,10 +74,11 @@ abstract interface class WindowPort {
   /// Hides the window.
   Future<void> hide();
 
-  /// The content of [mode] (popover or card) measured [size]: the window takes
-  /// this size from now on, and at once if it shows [mode]. It keeps its
-  /// anchor: the card stays in the bottom right corner, the popover at the
-  /// panel. Ignored for the settings, whose window has a fixed size.
+  /// The content of [mode] (popover or card) measured [size]: the window is at
+  /// least this large from now on, and at once if it shows [mode]; it may stay
+  /// larger than the content. It keeps its anchor: the card stays in the bottom
+  /// right corner, the popover at the panel. Ignored for the settings, whose
+  /// window has a fixed size.
   Future<void> fitContent(WindowMode mode, Size size);
 }
 
