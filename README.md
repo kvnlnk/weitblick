@@ -6,6 +6,13 @@ Weitblick reminds you of the 20-20-20 rule: every 20 minutes of screen time, loo
 about 6 meters away for 20 seconds. It lives in the tray, shows a small card in the bottom right
 corner and never takes the keyboard focus.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/showcase/break-dark.gif">
+  <img src="assets/showcase/break-light.gif" alt="Someone types in an editor while the ring around the owl in the tray fills up. A small card appears in the bottom right corner, the owl looks into the distance and 20 seconds count down. Then the card says Gut gemacht (well done) and closes.">
+</picture>
+
+<sub>20 minutes and one break in 13 seconds: the app's own card and tray icon on a drawn desktop.</sub>
+
 | Platform | Status |
 | --- | --- |
 | Linux (x86_64, aarch64) | available as an AppImage, tested on Ubuntu with GNOME |
@@ -71,6 +78,11 @@ rm -rf ~/.local/share/de.weitblick.weitblick   # settings and statistics
   starts over.
 - **In the settings** you can change the interval and break length, and set quiet hours.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/showcase/windows-dark.png">
+  <img src="assets/showcase/windows-light.png" alt="Left: the settings with interval, break length and quiet hours. Right: the window behind the owl with 7:36 minutes until the next break, 14 breaks today and 4:52 hours of screen time.">
+</picture>
+
 ## Known limits
 
 - "Erinnerung bei Vollbild-Apps verschieben" has no effect on Linux yet.
@@ -94,3 +106,6 @@ melos run analyze
 melos run test
 cd apps/desktop && flutter run -d linux
 ```
+
+The pictures above come from the real widgets. After a change to the interface, render them again with
+`dart run tool/gen_showcase.dart`.
