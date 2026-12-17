@@ -42,8 +42,10 @@ void main() {
         'paused',
       ];
       for (final name in names) {
-        final file = File('$copy/$set/weitblick-tray-$name-${TrayView.iconSize}.png');
-        expect(file.existsSync(), isTrue, reason: file.path);
+        for (final size in TrayView.iconSizes) {
+          final file = File('$copy/$set/weitblick-tray-$name-$size.png');
+          expect(file.existsSync(), isTrue, reason: file.path);
+        }
       }
     });
   }

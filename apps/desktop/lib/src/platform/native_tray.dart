@@ -1,9 +1,15 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui';
 
+import 'package:screen_retriever/screen_retriever.dart';
 import 'package:tray_manager/tray_manager.dart' as tm;
+import 'package:weitblick_desktop/src/app/tray_view.dart';
 import 'package:weitblick_desktop/src/platform/ports.dart';
+import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 
-/// [TrayPort] on `tray_manager` (a StatusNotifierItem on Linux).
+/// [TrayPort] on `tray_manager` (a StatusNotifierItem on Linux, a notification
+/// area icon on Windows).
 ///
 /// Linux panels report no clicks on the icon itself; they open the context
 /// menu, so the menu starts with an entry that opens the popover.
@@ -15,15 +21,51 @@ final class NativeTray implements TrayPort {
   tm.Menu? _menu;
   List<tm.MenuItem> _items = const [];
   final Map<String, tm.Image> _images = {};
+  final _clicks = StreamController<void>.broadcast();
+  final WindowsShellTheme? _shellTheme = Platform.isWindows ? WindowsShellTheme() : null;
 
   @override
   bool get isSupported => tm.TrayManager.instance.isSupported();
+
+  @override
+  int get iconSize => Platform.isWindows
+      ? windowsIconSize(DisplayManager.instance.getPrimary()?.scaleFactor ?? 1)
+      : TrayView.iconSize;
+
+  /// The icon size for a display scale: Windows draws tray icons at 16 logical
+  /// pixels, and scaling the owl down looks better than scaling it up.
+  static int windowsIconSize(double scale) => TrayView.iconSizes.firstWhere(
+    (size) => size >= 16 * scale,
+    orElse: () => TrayView.iconSizes.last,
+  );
+
+  @override
+  Brightness? get panelBrightness => switch (_shellTheme?.isTaskbarLight()) {
+    null => null,
+    true => Brightness.light,
+    false => Brightness.dark,
+  };
+
+  @override
+  Stream<void> get clicks => _clicks.stream;
+
+  /// Where the icon is on the screen, or `null` if the panel does not tell
+  /// (Linux).
+  Rect? get bounds {
+    final bounds = _icon?.getBounds().toRect();
+    return bounds == null || bounds.isEmpty ? null : bounds;
+  }
 
   tm.TrayIcon get _tray {
     final existing = _icon;
     if (existing != null) return existing;
     final created = tm.TrayIcon.create();
     if (created == null) throw StateError('Unable to create the tray icon');
+    // On Windows the icon reports clicks, also the one that opens the menu,
+    // only while it has a listener.
+    created.addListener((event) {
+      if (event is tm.TrayIconClickedEvent && !_clicks.isClosed) _clicks.add(null);
+    });
     return _icon = created;
   }
 
@@ -87,5 +129,6 @@ final class NativeTray implements TrayPort {
       image.dispose();
     }
     _images.clear();
+    await _clicks.close();
   }
 }

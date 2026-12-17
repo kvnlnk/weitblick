@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:weitblick_desktop/src/platform/ports.dart';
 
-/// [RunnerPort] over the method channel of `linux/runner/my_application.cc`.
+/// [RunnerPort] over the method channel of the native runner
+/// (`linux/runner/my_application.cc`, `windows/runner/flutter_window.cpp`).
 final class MethodChannelRunner implements RunnerPort {
   /// Connects to the runner.
   new([this._channel = const MethodChannel(channelName)]) {
@@ -24,6 +25,7 @@ final class MethodChannelRunner implements RunnerPort {
       'activated' => RunnerEvent.activated,
       'closeRequested' => RunnerEvent.closeRequested,
       'focusLost' => RunnerEvent.focusLost,
+      'quitRequested' => RunnerEvent.quitRequested,
       _ => null,
     };
     if (event != null) _events.add(event);
@@ -44,6 +46,28 @@ final class MethodChannelRunner implements RunnerPort {
       // Another runner without the channel: keep its defaults.
     }
   }
+
+  /// Windows: shows the window as [mode] with its content at [bounds] (logical
+  /// pixels); the frame of the settings goes around them.
+  Future<void> showWindow(WindowMode mode, {required String title, required Rect bounds}) =>
+      _channel.invokeMethod<void>('showWindow', {
+        'mode': mode.name,
+        'title': title,
+        ..._rect(bounds),
+      });
+
+  /// Windows: moves and resizes the visible popover or card to [bounds].
+  Future<void> moveWindow(Rect bounds) => _channel.invokeMethod<void>('moveWindow', _rect(bounds));
+
+  /// Windows: hides the window.
+  Future<void> hideWindow() => _channel.invokeMethod<void>('hideWindow');
+
+  static Map<String, double> _rect(Rect r) => {
+    'x': r.left,
+    'y': r.top,
+    'width': r.width,
+    'height': r.height,
+  };
 
   /// Limits mouse input to [region] (window coordinates, logical pixels);
   /// clicks elsewhere pass through to the windows below. `null` takes input
@@ -71,7 +95,7 @@ final class MethodChannelRunner implements RunnerPort {
     try {
       await _channel.invokeMethod<void>('beep');
     } on MissingPluginException {
-      // Another runner (Windows, tests) without the channel: stay silent.
+      // Another runner without the channel: stay silent.
     }
   }
 }

@@ -33,6 +33,17 @@ final class FakeLockProbe implements LockProbe {
   Future<bool?> isLocked() async => locked;
 }
 
+/// Fullscreen probe whose answer the test sets; `null` means "not available".
+final class FakeFullscreenProbe implements FullscreenProbe {
+  bool? fullscreen = false;
+
+  @override
+  String get name => 'fake-fullscreen';
+
+  @override
+  Future<bool?> isFullscreen() async => fullscreen;
+}
+
 void main() {
   late FakeClock clock;
   late List<ActivitySample> samples;
@@ -42,10 +53,15 @@ void main() {
     samples = [];
   });
 
-  LinuxActivitySource source({List<IdleProbe>? idle, LockProbe? lock}) {
-    final s = LinuxActivitySource(
+  DesktopActivitySource source({
+    List<IdleProbe>? idle,
+    LockProbe? lock,
+    FullscreenProbe? fullscreen,
+  }) {
+    final s = DesktopActivitySource(
       idleProbes: idle ?? [FakeIdleProbe('mutter', Duration.zero)],
       lockProbe: lock ?? FakeLockProbe(),
+      fullscreenProbe: fullscreen,
       clock: clock,
       ticker: clock,
     );
@@ -115,6 +131,32 @@ void main() {
     });
   });
 
+  group('fullscreen', () {
+    test('a fullscreen app is reported with the sample', () async {
+      final probe = FakeFullscreenProbe()..fullscreen = true;
+      final s = source(fullscreen: probe);
+      await s.start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isTrue);
+
+      probe.fullscreen = false;
+      await advance(const Duration(seconds: 5));
+      expect(samples.last.fullscreenAppActive, isFalse);
+    });
+
+    test('without a probe or an answer no app counts as fullscreen', () async {
+      final s = source(fullscreen: FakeFullscreenProbe()..fullscreen = null);
+      await s.start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isFalse);
+
+      samples.clear();
+      await source().start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isFalse);
+    });
+  });
+
   group('backend selection', () {
     test('uses the first idle backend that answers and reports it', () async {
       final mutter = FakeIdleProbe('gnome-mutter');
@@ -176,7 +218,7 @@ void main() {
   group('close', () {
     test('runs every closer even if one throws, then rethrows', () async {
       final closed = <String>[];
-      final s = LinuxActivitySource(
+      final s = DesktopActivitySource(
         idleProbes: [FakeIdleProbe('mutter', Duration.zero)],
         lockProbe: FakeLockProbe(),
         clock: clock,
@@ -193,7 +235,7 @@ void main() {
 
     test('a concurrent close waits for the first one and sees its error', () async {
       final release = Completer<void>();
-      final s = LinuxActivitySource(
+      final s = DesktopActivitySource(
         idleProbes: [FakeIdleProbe('mutter', Duration.zero)],
         lockProbe: FakeLockProbe(),
         clock: clock,
@@ -231,23 +273,23 @@ void main() {
   group('X11 fallback', () {
     test('is only used in real X11 sessions, never under Wayland', () {
       expect(
-        LinuxActivitySource.isX11Session({'XDG_SESSION_TYPE': 'x11', 'DISPLAY': ':0'}),
+        DesktopActivitySource.isX11Session({'XDG_SESSION_TYPE': 'x11', 'DISPLAY': ':0'}),
         isTrue,
       );
       expect(
-        LinuxActivitySource.isX11Session({
+        DesktopActivitySource.isX11Session({
           'XDG_SESSION_TYPE': 'wayland',
           'DISPLAY': ':0',
           'WAYLAND_DISPLAY': 'wayland-0',
         }),
         isFalse,
       );
-      expect(LinuxActivitySource.isX11Session({'DISPLAY': ':0'}), isTrue);
+      expect(DesktopActivitySource.isX11Session({'DISPLAY': ':0'}), isTrue);
       expect(
-        LinuxActivitySource.isX11Session({'DISPLAY': ':0', 'WAYLAND_DISPLAY': 'wayland-0'}),
+        DesktopActivitySource.isX11Session({'DISPLAY': ':0', 'WAYLAND_DISPLAY': 'wayland-0'}),
         isFalse,
       );
-      expect(LinuxActivitySource.isX11Session({}), isFalse);
+      expect(DesktopActivitySource.isX11Session({}), isFalse);
     });
   });
 

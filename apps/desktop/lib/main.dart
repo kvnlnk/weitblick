@@ -12,6 +12,7 @@ import 'package:weitblick_desktop/src/platform/autostart.dart';
 import 'package:weitblick_desktop/src/platform/native_tray.dart';
 import 'package:weitblick_desktop/src/platform/native_window.dart';
 import 'package:weitblick_desktop/src/platform/runner_channel.dart';
+import 'package:weitblick_desktop/src/platform/windows_window.dart';
 import 'package:weitblick_desktop/src/ui/desktop_app.dart';
 import 'package:weitblick_desktop/src/ui/localization.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
@@ -23,14 +24,17 @@ Future<void> main() async {
   registerWeitblickFontLicenses();
 
   final runner = MethodChannelRunner();
-  final window = NativeWindowPort.current(runner);
+  final tray = NativeTray();
+  final window = Platform.isWindows
+      ? WindowsWindowPort(runner, trayBounds: () => tray.bounds)
+      : NativeWindowPort.current(runner);
   if (window == null) throw StateError('nativeapi does not see the Flutter window');
 
   final storage = WeitblickStorage(
     await getApplicationSupportDirectory(),
     log: (message) => debugPrint('weitblick storage: $message'),
   );
-  final source = LinuxActivitySource.forSession();
+  final source = DesktopActivitySource.forSession();
   final owl = await OwlAssets.load();
   final info = await PackageInfo.fromPlatform();
 
@@ -41,10 +45,14 @@ Future<void> main() async {
     picker: WeightedOwlPicker.fromSet(owl.animations),
     clock: const SystemClock(),
     ticker: const TimerTicker(),
-    tray: NativeTray(),
+    tray: tray,
     window: window,
     // Debug runs from a checkout must not register the build folder with the session.
-    autostart: kReleaseMode ? LaunchAtStartupAutostart() : InertAutostart(),
+    autostart: !kReleaseMode
+        ? InertAutostart()
+        : Platform.isWindows
+        ? WindowsAutostart()
+        : LaunchAtStartupAutostart(),
     runner: runner,
     l10n: lookupAppLocalizations(appLocale),
     diagnostics: source.diagnostics,
