@@ -117,6 +117,18 @@ enum ThemePreference {
   dark,
 }
 
+/// App language.
+enum LanguagePreference {
+  /// Follow the system.
+  system,
+
+  /// Always German.
+  de,
+
+  /// Always English.
+  en,
+}
+
 /// All Weitblick settings. Immutable; change them via [copyWith].
 ///
 /// The constructors stay `const`, so the lists and sets passed in are stored
@@ -136,6 +148,8 @@ final class WeitblickSettings {
     this.sound = true,
     this.theme = ThemePreference.system,
     this.launchAtStartup = true,
+    this.language = LanguagePreference.system,
+    this.onboardingCompleted = false,
   });
 
   /// Lower bound of [interval].
@@ -183,6 +197,12 @@ final class WeitblickSettings {
   /// Start with the system (desktop).
   final bool launchAtStartup;
 
+  /// App language.
+  final LanguagePreference language;
+
+  /// Whether the user has finished the first-run welcome.
+  final bool onboardingCompleted;
+
   // Pairing (`pairing`) is added in phase 2 (T09) with its own contract PR.
 
   /// Whether [t] lies inside quiet hours.
@@ -209,6 +229,8 @@ final class WeitblickSettings {
     bool? sound,
     ThemePreference? theme,
     bool? launchAtStartup,
+    LanguagePreference? language,
+    bool? onboardingCompleted,
   }) => WeitblickSettings(
     interval: interval ?? this.interval,
     breakLength: breakLength ?? this.breakLength,
@@ -219,6 +241,8 @@ final class WeitblickSettings {
     sound: sound ?? this.sound,
     theme: theme ?? this.theme,
     launchAtStartup: launchAtStartup ?? this.launchAtStartup,
+    language: language ?? this.language,
+    onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
   );
 
   @override
@@ -232,7 +256,9 @@ final class WeitblickSettings {
       other.postponeOnFullscreen == postponeOnFullscreen &&
       other.sound == sound &&
       other.theme == theme &&
-      other.launchAtStartup == launchAtStartup;
+      other.launchAtStartup == launchAtStartup &&
+      other.language == language &&
+      other.onboardingCompleted == onboardingCompleted;
 
   @override
   int get hashCode => Object.hash(
@@ -245,13 +271,16 @@ final class WeitblickSettings {
     sound,
     theme,
     launchAtStartup,
+    language,
+    onboardingCompleted,
   );
 
   @override
   String toString() =>
       'WeitblickSettings(interval: $interval, break: $breakLength, rest: $restThreshold, '
       'quiet: $quietHours, active: $activeHours, fullscreen: $postponeOnFullscreen, '
-      'sound: $sound, theme: $theme, autostart: $launchAtStartup)';
+      'sound: $sound, theme: $theme, autostart: $launchAtStartup, '
+      'language: $language, onboarded: $onboardingCompleted)';
 }
 
 /// Loads and stores [WeitblickSettings] locally.
