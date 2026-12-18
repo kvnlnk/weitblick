@@ -32,7 +32,11 @@ final class JsonSettingsRepository implements SettingsRepository {
       clock: _clock,
       log: _log,
     );
-    return settings ?? const WeitblickSettings();
+    if (settings != null) return settings;
+    // Earlier releases only wrote settings when a preference changed. A
+    // statistics directory survives an upgrade, but not a full data reset.
+    final previousInstall = Directory('${_file.parent.path}/stats').existsSync();
+    return WeitblickSettings(onboardingCompleted: previousInstall);
   });
 
   @override

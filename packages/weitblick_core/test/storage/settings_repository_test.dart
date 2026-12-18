@@ -15,6 +15,18 @@ void main() {
     expect(await repo.load(), const WeitblickSettings());
   });
 
+  test('without a file, the onboarding is still pending', () async {
+    expect((await JsonSettingsRepository(dir).load()).onboardingCompleted, isFalse);
+  });
+
+  test('an upgrade with statistics but no settings skips the welcome', () async {
+    final storage = WeitblickStorage(dir);
+    await storage.stats.addActiveTime(DateTime(2026, 12, 17), const Duration(minutes: 5));
+    expect((await storage.settings.load()).onboardingCompleted, isTrue);
+    await storage.deleteAll();
+    expect((await storage.settings.load()).onboardingCompleted, isFalse);
+  });
+
   test('saved settings survive a restart', () async {
     const settings = WeitblickSettings(
       interval: Duration(minutes: 25),
@@ -30,10 +42,27 @@ void main() {
       sound: false,
       theme: ThemePreference.dark,
       launchAtStartup: false,
+      language: LanguagePreference.en,
+      onboardingCompleted: true,
     );
     await JsonSettingsRepository(dir).save(settings);
 
     expect(await JsonSettingsRepository(dir).load(), settings);
+  });
+
+  for (final language in LanguagePreference.values) {
+    test('language ${language.name} survives a restart', () async {
+      final settings = WeitblickSettings(language: language);
+      await JsonSettingsRepository(dir).save(settings);
+
+      expect(await JsonSettingsRepository(dir).load(), settings);
+    });
+  }
+
+  test('a pending onboarding survives a restart', () async {
+    await JsonSettingsRepository(dir).save(const WeitblickSettings(sound: false));
+
+    expect((await JsonSettingsRepository(dir).load()).onboardingCompleted, isFalse);
   });
 
   test('watch reports every saved change', () async {
@@ -53,6 +82,56 @@ void main() {
 
   group('file format', () {
     File settingsFile() => File('${dir.path}/settings.json');
+
+    /// Settings as written before `language` and `onboardingCompleted` existed.
+    Map<String, Object?> legacySettings() => {
+      'intervalSeconds': 1500,
+      'breakLengthSeconds': 30,
+      'restThresholdSeconds': 420,
+      'quietHours': <Object?>[],
+      'activeHours': <Object?>[],
+      'postponeOnFullscreen': false,
+      'sound': false,
+      'theme': 'dark',
+      'launchAtStartup': false,
+    };
+    const decodedLegacySettings = WeitblickSettings(
+      interval: Duration(minutes: 25),
+      breakLength: Duration(seconds: 30),
+      restThreshold: Duration(minutes: 7),
+      activeHours: [],
+      postponeOnFullscreen: false,
+      sound: false,
+      theme: ThemePreference.dark,
+      launchAtStartup: false,
+      onboardingCompleted: true,
+    );
+
+    Future<void> writeSettings(Map<String, Object?> settings) =>
+        settingsFile().writeAsString(jsonEncode({'schemaVersion': 1, 'settings': settings}));
+
+    test('a file from before the new fields keeps its preferences and skips onboarding', () async {
+      await writeSettings(legacySettings());
+      final logs = <String>[];
+
+      expect(await JsonSettingsRepository(dir, log: logs.add).load(), decodedLegacySettings);
+      expect(logs, isEmpty);
+      expect(settingsFile().existsSync(), isTrue);
+    });
+
+    for (final language in <Object?>['fr', '', 42, null]) {
+      test('unknown language ${jsonEncode(language)} falls back to system', () async {
+        await writeSettings({
+          ...legacySettings(),
+          'language': language,
+          'onboardingCompleted': true,
+        });
+        final logs = <String>[];
+
+        expect(await JsonSettingsRepository(dir, log: logs.add).load(), decodedLegacySettings);
+        expect(logs, isEmpty);
+      });
+    }
 
     test('a corrupt file that cannot be backed up still yields the defaults', () async {
       await settingsFile().writeAsString('not json');
