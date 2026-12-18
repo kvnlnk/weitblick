@@ -3,6 +3,7 @@ import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop/src/app/format.dart';
 import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
 import 'package:weitblick_desktop/src/ui/flush_text_button.dart';
+import 'package:weitblick_desktop/src/ui/language_picker.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
 
@@ -150,6 +151,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
                 selected: {_s.theme},
                 onSelectionChanged: (v) => _save(_s.copyWith(theme: v.single)),
+              ),
+              const SizedBox(height: WeitblickSpacing.space4),
+              LanguagePicker(
+                value: _s.language,
+                onChanged: (v) => _save(_s.copyWith(language: v)),
               ),
             ],
           ),
