@@ -62,7 +62,8 @@ void main() {
     test('the welcome explains the rule and where to find the app', () {
       for (final arb in [german, _Arb.read('en')]) {
         expect(arb.messages['welcomeBody'], allOf(contains('20'), contains('6')));
-        expect(arb.messages['welcomeTray'], isNotEmpty);
+        expect(arb.messages['welcomeTray'], contains(arb.messages['trayOpen']));
+        expect(arb.messages['welcomeSaveError'], isNotEmpty);
         expect(arb.messages['welcomeNoTray'], contains('Weitblick'));
       }
     });

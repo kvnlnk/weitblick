@@ -329,7 +329,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every 20 minutes, Weitblick reminds you to look at something at least 6 meters (20 feet) away for 20 seconds. That gives your eyes a rest.';
 
   @override
-  String get welcomeTray => 'You\'ll find the owl in your system tray. Click it to open Weitblick.';
+  String get welcomeTray =>
+      'Find the owl in your system tray and choose “Open Weitblick” from its menu.';
+
+  @override
+  String get welcomeSaveError =>
+      'Weitblick couldn’t save your settings. Check your write permissions and try again.';
 
   @override
   String get welcomeNoTray =>

@@ -684,8 +684,14 @@ abstract class AppLocalizations {
   /// Welcome: where to find the app when the system has a tray.
   ///
   /// In de, this message translates to:
-  /// **'Du findest die Eule im Infobereich deiner Taskleiste. Klick sie an, um Weitblick zu öffnen.'**
+  /// **'Die Eule sitzt im Infobereich deiner Taskleiste. Wähle in ihrem Menü „Weitblick öffnen“.'**
   String get welcomeTray;
+
+  /// First-run settings could not be written. The user can retry.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitblick konnte deine Einstellungen nicht speichern. Prüfe die Schreibrechte und versuche es erneut.'**
+  String get welcomeSaveError;
 
   /// Welcome: how to reopen the app when the system has no tray.
   ///

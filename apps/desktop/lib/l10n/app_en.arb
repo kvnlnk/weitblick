@@ -110,7 +110,8 @@
 
   "welcomeTitle": "Welcome to Weitblick",
   "welcomeBody": "Every 20 minutes, Weitblick reminds you to look at something at least 6 meters (20 feet) away for 20 seconds. That gives your eyes a rest.",
-  "welcomeTray": "You'll find the owl in your system tray. Click it to open Weitblick.",
+  "welcomeTray": "Find the owl in your system tray and choose “Open Weitblick” from its menu.",
+  "welcomeSaveError": "Weitblick couldn’t save your settings. Check your write permissions and try again.",
   "welcomeNoTray": "Your system doesn't show a tray icon. Just start Weitblick again to open its window.",
   "welcomeTry": "Try a break",
   "welcomeStart": "Get started"

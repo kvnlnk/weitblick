@@ -22,7 +22,7 @@ Widget host(
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
   theme: weitblickTheme(brightness),
-  locale: appLocale,
+  locale: const Locale('de'),
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: appLocalizationsDelegates,
   builder: (context, child) => MediaQuery(

@@ -16,12 +16,20 @@ class WelcomePage extends StatelessWidget {
     required this.traySupported,
     super.key,
     this.owlAssets,
+    this.saving = false,
+    this.saveFailed = false,
   });
 
-  /// The stored settings.
+  /// Disable input while preferences are applied.
+  final bool saving;
+
+  /// Offer a retry when the initial settings could not be saved.
+  final bool saveFailed;
+
+  /// The current draft.
   final WeitblickSettings settings;
 
-  /// Saves changed settings.
+  /// Previews changed settings until the user confirms.
   final ValueChanged<WeitblickSettings> onChanged;
 
   /// Finishes the welcome and starts counting.
@@ -124,10 +132,18 @@ class WelcomePage extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  intro,
+                  AbsorbPointer(absorbing: saving, child: intro),
+                  if (saveFailed)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.welcomeSaveError,
+                        style: WeitblickTextStyles.bodySm.copyWith(color: colors.danger),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(top: WeitblickSpacing.space4),
-                    child: actions,
+                    child: saving ? const LinearProgressIndicator() : actions,
                   ),
                 ],
               ),

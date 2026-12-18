@@ -11,10 +11,10 @@ import 'package:weitblick_desktop/src/ui/fit_content.dart';
 import 'package:weitblick_desktop/src/ui/localization.dart';
 import 'package:weitblick_desktop/src/ui/popover.dart';
 import 'package:weitblick_desktop/src/ui/settings_page.dart';
+import 'package:weitblick_desktop/src/ui/welcome_page.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
 
-/// The desktop app: one window that shows the popover, the break card or the
-/// settings, depending on [DesktopController.mode].
+/// One window for setup, the popover, the break card and settings.
 class WeitblickDesktopApp extends StatefulWidget {
   /// Creates the app for a started [controller].
   const new({required this.controller, super.key, this.owlAssets});
@@ -45,6 +45,11 @@ class _WeitblickDesktopAppState extends State<WeitblickDesktopApp> with WidgetsB
   }
 
   @override
+  void didChangeLocales(List<Locale>? locales) {
+    _c.updateSystemLocales(locales ?? const []);
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -69,7 +74,7 @@ class _WeitblickDesktopAppState extends State<WeitblickDesktopApp> with WidgetsB
             ThemePreference.light => ThemeMode.light,
             ThemePreference.dark => ThemeMode.dark,
           },
-          locale: appLocale,
+          locale: _c.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: appLocalizationsDelegates,
           home: _content(mode),
@@ -120,6 +125,17 @@ class _WeitblickDesktopAppState extends State<WeitblickDesktopApp> with WidgetsB
             onSnooze: _c.snooze,
             owlAssets: widget.owlAssets,
           ),
+        );
+      case WindowMode.welcome:
+        return WelcomePage(
+          settings: _c.settings,
+          onChanged: _c.editWelcome,
+          saving: _c.finishingWelcome,
+          saveFailed: _c.welcomeSaveFailed,
+          onStart: () => unawaited(_c.finishWelcome()),
+          onTryBreak: () => unawaited(_c.finishWelcome(tryBreak: true)),
+          traySupported: _c.traySupported,
+          owlAssets: widget.owlAssets,
         );
       case WindowMode.settings:
         return SettingsPage(

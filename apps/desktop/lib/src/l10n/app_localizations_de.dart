@@ -330,7 +330,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get welcomeTray =>
-      'Du findest die Eule im Infobereich deiner Taskleiste. Klick sie an, um Weitblick zu öffnen.';
+      'Die Eule sitzt im Infobereich deiner Taskleiste. Wähle in ihrem Menü „Weitblick öffnen“.';
+
+  @override
+  String get welcomeSaveError =>
+      'Weitblick konnte deine Einstellungen nicht speichern. Prüfe die Schreibrechte und versuche es erneut.';
 
   @override
   String get welcomeNoTray =>
