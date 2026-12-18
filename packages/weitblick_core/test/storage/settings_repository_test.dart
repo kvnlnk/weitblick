@@ -19,6 +19,14 @@ void main() {
     expect((await JsonSettingsRepository(dir).load()).onboardingCompleted, isFalse);
   });
 
+  test('an upgrade with statistics but no settings skips the welcome', () async {
+    final storage = WeitblickStorage(dir);
+    await storage.stats.addActiveTime(DateTime(2026, 12, 17), const Duration(minutes: 5));
+    expect((await storage.settings.load()).onboardingCompleted, isTrue);
+    await storage.deleteAll();
+    expect((await storage.settings.load()).onboardingCompleted, isFalse);
+  });
+
   test('saved settings survive a restart', () async {
     const settings = WeitblickSettings(
       interval: Duration(minutes: 25),
