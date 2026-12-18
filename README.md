@@ -19,7 +19,10 @@ corner and never takes the keyboard focus.
 | Windows | planned |
 | Android, iOS | planned |
 
-Each app works on its own; pairing PC and phone will be optional. The app is in German for now.
+Each app works on its own. Pairing PC and phone will be optional.
+
+The desktop app supports English and German. The first preview release (`0.1.0-rc.1`) is
+German only and starts directly in the tray.
 
 ## Install on Linux
 
@@ -34,11 +37,14 @@ Each app works on its own; pairing PC and phone will be optional. The app is in 
    chmod +x ~/Applications/Weitblick.AppImage
    ```
 
-3. Start it. The owl appears in the tray.
+3. Start the AppImage. On a new installation, choose your language and whether Weitblick should
+   start when you sign in. **Get started** saves your choices and starts the timer.
+   **Try a break** saves the same choices and starts a real break right away. Closing the
+   welcome window exits without saving.
 
 Weitblick starts with your session by default. The autostart entry points to the file you started,
-so keep the same path when you update. If you move the file, turn "Mit dem System starten" in the
-settings off and on again.
+so keep the same path when you update. If you move the file, turn **Start with the system**
+(„Mit dem System starten“) off and on again in Settings.
 
 To check a download, put `SHA256SUMS` from the same release next to it, before renaming:
 
@@ -49,10 +55,10 @@ sha256sum --check --ignore-missing SHA256SUMS
 ### Requirements
 
 - **GTK 3**, which desktop distributions normally include.
-- **A tray.** On GNOME this needs the extension
+- **Tray integration** on GNOME needs the extension
   [AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/).
   Ubuntu ships it turned on; on other distributions with GNOME, such as Fedora, install it first.
-  Without it there is no icon; starting Weitblick a second time still opens its window.
+  Without a tray, Weitblick opens its window at startup. Launch it again to reopen the window.
 - **FUSE 3** (`fusermount3`, package `fuse3`) to run the AppImage directly. Without it, start the file
   with `--appimage-extract-and-run`.
 - **XWayland** in a Wayland session. Weitblick uses it because Wayland does not let an app place its
@@ -60,7 +66,7 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 ### Remove
 
-Choose "Beenden" in the tray menu, then delete the AppImage and these files:
+Choose **Quit** („Beenden“) in the tray menu, then delete the AppImage and these files:
 
 ```sh
 rm -f ~/.config/autostart/weitblick.desktop
@@ -69,10 +75,12 @@ rm -rf ~/.local/share/de.weitblick.weitblick   # settings and statistics
 
 ## Use
 
-- **Click the owl** for the menu: start a break now ("Pause jetzt"), turn reminders off for an hour or
-  until tomorrow, or open the settings. "Weitblick öffnen" shows the time until the next break and
-  today's numbers.
-- **When the card appears**, look into the distance until it says "Gut gemacht". You can skip the break
+- **Open the owl’s menu** to start a break, turn reminders off for an hour or until tomorrow, or
+  open the settings. **Open Weitblick** shows the time until the next break and today's numbers.
+- **Change the language** under **Settings → Appearance → Language** or
+  **Einstellungen → Darstellung → Sprache**. Automatic follows the first supported language in
+  your system preferences and falls back to English. The tray and windows switch immediately.
+- **When the card appears**, look into the distance until it says “Well done”. You can skip the break
   or ask to be reminded in 5 minutes.
 - **Being away counts.** After 5 minutes without input, or when you lock the screen, the interval
   starts over.
