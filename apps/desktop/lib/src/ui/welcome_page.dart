@@ -132,7 +132,10 @@ class WelcomePage extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AbsorbPointer(absorbing: saving, child: intro),
+                  ExcludeFocus(
+                    excluding: saving,
+                    child: AbsorbPointer(absorbing: saving, child: intro),
+                  ),
                   if (saveFailed)
                     Semantics(
                       liveRegion: true,

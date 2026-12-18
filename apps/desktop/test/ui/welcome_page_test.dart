@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_core/weitblick_core.dart';
@@ -27,6 +28,7 @@ void main() {
     WidgetTester tester, {
     WeitblickSettings settings = const WeitblickSettings(),
     bool traySupported = true,
+    bool saving = false,
     double textScale = 1,
     Brightness brightness = Brightness.light,
   }) async {
@@ -40,6 +42,7 @@ void main() {
             onStart: () => starts++,
             onTryBreak: () => tries++,
             traySupported: traySupported,
+            saving: saving,
             owlAssets: owl,
           ),
         ),
@@ -67,7 +70,29 @@ void main() {
     expect(find.text(l10n.welcomeNoTray), findsOneWidget);
   });
 
-  testWidgets('language and autostart save at once and keep the other settings', (tester) async {
+  testWidgets('keyboard navigation skips the choices while saving', (tester) async {
+    Future<void> activateChoices() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+      }
+    }
+
+    await pumpWelcome(tester, saving: true);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await activateChoices();
+    expect(saved, isEmpty);
+
+    await pumpWelcome(tester);
+    await activateChoices();
+    expect(saved, isNotEmpty);
+  });
+
+  testWidgets('language and autostart update the draft and keep the other settings', (
+    tester,
+  ) async {
     const settings = WeitblickSettings(sound: false);
     final l10n = await pumpWelcome(tester, settings: settings);
 
