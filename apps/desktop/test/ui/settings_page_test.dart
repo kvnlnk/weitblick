@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_core/weitblick_core.dart';
+import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
+import 'package:weitblick_desktop/src/ui/language_picker.dart';
 import 'package:weitblick_desktop/src/ui/settings_page.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
@@ -123,6 +125,19 @@ void main() {
     await tester.tap(find.text('Dunkel'));
     await tester.pump();
     expect(saved.last.theme, ThemePreference.dark);
+  });
+
+  testWidgets('the language is picked under "Darstellung" and saved at once', (tester) async {
+    final saved = await pumpSettings(tester);
+    final l10n = AppLocalizations.of(tester.element(find.byType(SettingsPage)));
+    final card = find.ancestor(of: find.text('Darstellung'), matching: find.byType(Card));
+    final picker = find.descendant(of: card, matching: find.byType(LanguagePicker));
+    expect(picker, findsOneWidget);
+
+    await tester.tap(find.descendant(of: picker, matching: find.text(l10n.languageEnglish)));
+    await tester.pump();
+    expect(saved.single, const WeitblickSettings(language: LanguagePreference.en));
+    expect(tester.widget<LanguagePicker>(picker).value, LanguagePreference.en);
   });
 
   testWidgets('the interval slider saves whole minutes when released', (tester) async {

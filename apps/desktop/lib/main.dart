@@ -7,13 +7,11 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop/src/app/desktop_controller.dart';
-import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
 import 'package:weitblick_desktop/src/platform/autostart.dart';
 import 'package:weitblick_desktop/src/platform/native_tray.dart';
 import 'package:weitblick_desktop/src/platform/native_window.dart';
 import 'package:weitblick_desktop/src/platform/runner_channel.dart';
 import 'package:weitblick_desktop/src/ui/desktop_app.dart';
-import 'package:weitblick_desktop/src/ui/localization.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
 
@@ -41,12 +39,12 @@ Future<void> main() async {
     picker: WeightedOwlPicker.fromSet(owl.animations),
     clock: const SystemClock(),
     ticker: const TimerTicker(),
-    tray: NativeTray(),
+    tray: NativeTray(hasWatcher: await hasTrayWatcher()),
     window: window,
     // Debug runs from a checkout must not register the build folder with the session.
     autostart: kReleaseMode ? LaunchAtStartupAutostart() : InertAutostart(),
     runner: runner,
-    l10n: lookupAppLocalizations(appLocale),
+    systemLocales: WidgetsBinding.instance.platformDispatcher.locales,
     diagnostics: source.diagnostics,
     version: info.version,
     platformBrightness: WidgetsBinding.instance.platformDispatcher.platformBrightness,

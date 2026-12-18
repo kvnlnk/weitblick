@@ -27,7 +27,7 @@ final class DesktopController extends ChangeNotifier {
     required this._window,
     required this._autostart,
     required this._runner,
-    required this.l10n,
+    required this._systemLocales,
     this.diagnostics,
     this.version = '',
     this._deviceId = 'desktop',
@@ -52,8 +52,64 @@ final class DesktopController extends ChangeNotifier {
   final String _deviceId;
   final Future<void> Function()? _onQuit;
 
-  /// German texts for the tray (the widgets read theirs from the context).
-  final AppLocalizations l10n;
+  List<Locale> _systemLocales;
+  late Locale _locale;
+  late AppLocalizations _l10n;
+  bool _finishingWelcome = false;
+  bool _saveFailed = false;
+  bool _trayFailed = false;
+  bool _openingPopover = false;
+
+  /// Whether the initial preferences are being applied.
+  bool get finishingWelcome => _finishingWelcome;
+
+  /// A failed first write leaves the draft intact for another attempt.
+  bool get welcomeSaveFailed => _saveFailed;
+
+  /// The same resolved language drives the native tray and Flutter widgets.
+  Locale get locale => _locale;
+
+  /// Whether to direct the user to the tray or to a second launch.
+  bool get traySupported => !_trayFailed && _tray.isSupported;
+
+  /// Called when Flutter reports a new ordered list of preferred languages.
+  void updateSystemLocales(List<Locale> locales) {
+    _systemLocales = locales;
+    if (_syncLanguage()) notifyListeners();
+  }
+
+  Locale _resolveLanguage() {
+    switch (_settings.language) {
+      case LanguagePreference.de:
+        return const Locale('de');
+      case LanguagePreference.en:
+        return const Locale('en');
+      case LanguagePreference.system:
+        for (final preferred in _systemLocales) {
+          if (AppLocalizations.delegate.isSupported(preferred)) {
+            return Locale(preferred.languageCode);
+          }
+        }
+        return const Locale('en');
+    }
+  }
+
+  bool _syncLanguage() {
+    final next = _resolveLanguage();
+    if (next == _locale) return false;
+    _locale = next;
+    _l10n = lookupAppLocalizations(next);
+    if (_mode.framed) _window.updateTitle(_title);
+    _menuVariant = null;
+    unawaited(_updateTray());
+    return true;
+  }
+
+  String get _title => switch (_mode) {
+    WindowMode.welcome => _l10n.welcomeTitle,
+    WindowMode.settings => _l10n.settingsTitle,
+    _ => _l10n.appTitle,
+  };
 
   /// Which idle and lock backends are in use (for "Über Weitblick").
   final ActivityDiagnostics Function()? diagnostics;
@@ -103,10 +159,62 @@ final class DesktopController extends ChangeNotifier {
     unawaited(_updateTray());
   }
 
-  /// Loads the settings, starts the engine and the activity source, and sets
-  /// up the tray icon.
+  /// Load preferences before deciding whether to show setup or start reminders.
   Future<void> start() async {
     _settings = (await _settingsRepository.load()).clamped();
+    _locale = _resolveLanguage();
+    _l10n = lookupAppLocalizations(_locale);
+    _subscriptions.add(_runner.events.listen(_onRunnerEvent));
+    if (!_settings.onboardingCompleted) {
+      await _show(WindowMode.welcome);
+      return;
+    }
+    await _startReminders();
+    if (!traySupported) await openPopover();
+  }
+
+  /// Preview the language immediately. Autostart and storage wait for confirmation.
+  void editWelcome(WeitblickSettings draft) {
+    if (_mode != WindowMode.welcome || _finishingWelcome) return;
+    _settings = draft.clamped();
+    _syncLanguage();
+    notifyListeners();
+  }
+
+  /// Confirm both choices together, then optionally start the first real break.
+  Future<void> finishWelcome({bool tryBreak = false}) async {
+    if (_mode != WindowMode.welcome || _finishingWelcome) return;
+    _finishingWelcome = true;
+    _saveFailed = false;
+    notifyListeners();
+    try {
+      final confirmed = _settings.copyWith(onboardingCompleted: true);
+      try {
+        await _settingsRepository.save(confirmed);
+      } on Exception catch (error) {
+        debugPrint('Could not save Weitblick settings: $error');
+        _saveFailed = true;
+        return;
+      }
+      if (_disposed) return;
+      _settings = confirmed;
+      await _startReminders();
+      if (_disposed) return;
+      if (tryBreak) {
+        startBreakNow();
+      } else if (traySupported) {
+        await _hide();
+      } else {
+        await openPopover();
+      }
+    } finally {
+      _finishingWelcome = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> _startReminders() async {
+    if (_engine != null) return;
     final engine = DefaultBreakEngine(
       source: _source,
       presenter: presenter,
@@ -122,16 +230,13 @@ final class DesktopController extends ChangeNotifier {
     _subscriptions
       ..add(engine.states.listen(_onState))
       ..add(engine.records.listen((_) => unawaited(refreshToday())))
-      ..add(_settingsRepository.watch().listen(_onSettings))
-      ..add(_runner.events.listen(_onRunnerEvent));
+      ..add(_settingsRepository.watch().listen(_onSettings));
     presenter.card.addListener(_onCard);
     await _source.start();
+    if (_disposed) return;
     await _syncAutostart();
     await _updateTray();
     await refreshToday();
-    // Without a tray (GNOME without the AppIndicator extension) the popover is
-    // the only way in, so show it once.
-    if (!_tray.isSupported) await openPopover();
   }
 
   void _onState(EngineState state) {
@@ -142,16 +247,22 @@ final class DesktopController extends ChangeNotifier {
   void _onSettings(WeitblickSettings settings) {
     final autostartChanged = settings.launchAtStartup != _settings.launchAtStartup;
     _settings = settings.clamped();
+    _syncLanguage();
     if (autostartChanged) unawaited(_syncAutostart());
     notifyListeners();
   }
 
   void _onRunnerEvent(RunnerEvent event) {
+    if (_mode == WindowMode.welcome) {
+      if (event == RunnerEvent.activated) unawaited(_show(WindowMode.welcome));
+      if (event == RunnerEvent.closeRequested) unawaited(quit());
+      return;
+    }
     switch (event) {
       case RunnerEvent.activated:
         unawaited(openPopover());
       case RunnerEvent.focusLost:
-        if (_mode == WindowMode.popover) unawaited(closeWindow());
+        if (_mode == WindowMode.popover && !_openingPopover) unawaited(closeWindow());
       case RunnerEvent.closeRequested:
         // The runner already hid the window.
         _mode = WindowMode.hidden;
@@ -195,10 +306,14 @@ final class DesktopController extends ChangeNotifier {
     if (_disposed) return;
     _mode = mode;
     notifyListeners();
-    final edge = await _window.show(
-      mode,
-      title: mode == WindowMode.settings ? l10n.settingsTitle : l10n.appTitle,
-    );
+    // Unmapping the previous framed window can emit focusLost synchronously.
+    _openingPopover = mode == WindowMode.popover;
+    final PanelEdge edge;
+    try {
+      edge = await _window.show(mode, title: _title);
+    } finally {
+      _openingPopover = false;
+    }
     if (_disposed || _mode != mode) return;
     if (edge != _panelEdge) {
       _panelEdge = edge;
@@ -279,14 +394,28 @@ final class DesktopController extends ChangeNotifier {
 
   Future<void> _syncAutostart() async {
     final wanted = _settings.launchAtStartup;
-    if (await _autostart.isEnabled() != wanted) await _autostart.setEnabled(enabled: wanted);
+    try {
+      if (await _autostart.isEnabled() != wanted) await _autostart.setEnabled(enabled: wanted);
+    } on Exception catch (error) {
+      // A read-only session configuration must not disable reminders.
+      debugPrint('Could not change Weitblick autostart: $error');
+    }
   }
 
   Future<void> _updateTray() async {
     final engine = _engine;
-    if (engine == null || _disposed) return;
-    final state = engine.current;
-    final view = TrayView.of(state, brightness: _platformBrightness, l10n: l10n);
+    if (engine == null || _disposed || _trayFailed) return;
+    try {
+      await _renderTray(engine.current);
+    } on Object catch (error) {
+      // The native tray can throw StateError when it cannot create an icon.
+      _trayFailed = true;
+      debugPrint('Could not set up the Weitblick tray: $error');
+    }
+  }
+
+  Future<void> _renderTray(EngineState state) async {
+    final view = TrayView.of(state, brightness: _platformBrightness, l10n: _l10n);
     if (view != _trayView) {
       _trayView = view;
       await _tray.update(iconAsset: view.iconAsset, tooltip: view.tooltip);
@@ -306,18 +435,21 @@ final class DesktopController extends ChangeNotifier {
   /// the card never takes the keyboard focus: the menu is the way to skip or
   /// snooze without the mouse.
   List<TrayMenuEntry> _menu(_MenuVariant variant) => [
-    TrayMenuEntry(l10n.trayOpen, () => unawaited(openPopover())),
+    TrayMenuEntry(_l10n.trayOpen, () => unawaited(openPopover())),
     const TrayMenuEntry.separator(),
     ...switch (variant) {
-      _MenuVariant.focus => [TrayMenuEntry(l10n.trayBreakNow, startBreakNow)],
-      _MenuVariant.inBreak => [TrayMenuEntry(l10n.skip, skip), TrayMenuEntry(l10n.snooze, snooze)],
-      _MenuVariant.paused => [TrayMenuEntry(l10n.trayResume, resume)],
+      _MenuVariant.focus => [TrayMenuEntry(_l10n.trayBreakNow, startBreakNow)],
+      _MenuVariant.inBreak => [
+        TrayMenuEntry(_l10n.skip, skip),
+        TrayMenuEntry(_l10n.snooze, snooze),
+      ],
+      _MenuVariant.paused => [TrayMenuEntry(_l10n.trayResume, resume)],
     },
-    TrayMenuEntry(l10n.trayOffHour, pauseOneHour),
-    TrayMenuEntry(l10n.trayOffTomorrow, pauseUntilTomorrow),
+    TrayMenuEntry(_l10n.trayOffHour, pauseOneHour),
+    TrayMenuEntry(_l10n.trayOffTomorrow, pauseUntilTomorrow),
     const TrayMenuEntry.separator(),
-    TrayMenuEntry(l10n.traySettings, () => unawaited(openSettings())),
-    TrayMenuEntry(l10n.trayQuit, () => unawaited(quit())),
+    TrayMenuEntry(_l10n.traySettings, () => unawaited(openSettings())),
+    TrayMenuEntry(_l10n.trayQuit, () => unawaited(quit())),
   ];
 
   static DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);

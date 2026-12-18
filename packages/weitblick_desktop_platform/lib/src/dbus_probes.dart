@@ -110,3 +110,18 @@ Future<DBusValue?> _call(
     return null;
   }
 }
+
+/// Whether a desktop panel is listening for the StatusNotifierItem registered
+/// by nativeapi. A running session bus alone is not enough on GNOME.
+Future<bool> hasTrayWatcher({DBusClient? session}) async {
+  final bus = session ?? DBusClient.session();
+  try {
+    final names = await bus.listNames().timeout(const Duration(seconds: 1));
+    return names.contains('org.kde.StatusNotifierWatcher') ||
+        names.contains('com.canonical.StatusNotifierWatcher');
+  } on Exception {
+    return false;
+  } finally {
+    if (session == null) await bus.close();
+  }
+}

@@ -8,6 +8,11 @@ import 'package:weitblick_desktop/src/platform/ports.dart';
 /// Linux panels report no clicks on the icon itself; they open the context
 /// menu, so the menu starts with an entry that opens the popover.
 final class NativeTray implements TrayPort {
+  /// Still register the icon when the panel is starting up. The native
+  /// implementation retries registration when a watcher appears.
+  new({required this._hasWatcher});
+
+  final bool _hasWatcher;
   tm.TrayIcon? _icon;
   // Menus and their items stay referenced while shown; the previous menu is
   // released after the next one is attached (a click handler may replace the
@@ -17,7 +22,7 @@ final class NativeTray implements TrayPort {
   final Map<String, tm.Image> _images = {};
 
   @override
-  bool get isSupported => tm.TrayManager.instance.isSupported();
+  bool get isSupported => _hasWatcher && tm.TrayManager.instance.isSupported();
 
   tm.TrayIcon get _tray {
     final existing = _icon;

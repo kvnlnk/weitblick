@@ -49,6 +49,6 @@ abstract final class WindowSizes {
   static Size of(WindowMode mode) => switch (mode) {
     WindowMode.popover || WindowMode.hidden => popover,
     WindowMode.card => card,
-    WindowMode.settings => settings,
+    WindowMode.settings || WindowMode.welcome => settings,
   };
 }

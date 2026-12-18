@@ -45,7 +45,8 @@ by looking into the distance.
 - Offline and private: no analytics, no tracking, no own server. Without pairing, all data stays
   on the device; optional pairing only exchanges data between the user's own devices.
   Fonts are bundled, never loaded at runtime.
-- German UI, addressing the user as "Du", via ARB files so English can be added later.
+- English and German UI via ARB files. Follow system preferences by default, with English as
+  the fallback. The welcome window and settings allow a manual override.
 - Interval, break length, snooze, quiet hours, autostart and theme are user settings; the app
   follows the system theme by default.
 - Phases: A Linux desktop, B Windows, C Android, D iOS, E optional pairing (see `TASKS.md`).

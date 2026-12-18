@@ -57,6 +57,17 @@ void main() {
     await service.registerObject(object);
   }
 
+  test('a session bus alone cannot display the tray menu', () async {
+    expect(await hasTrayWatcher(session: client), isFalse);
+  });
+
+  for (final name in ['org.kde.StatusNotifierWatcher', 'com.canonical.StatusNotifierWatcher']) {
+    test('a running $name can receive the tray icon', () async {
+      await service.requestName(name);
+      expect(await hasTrayWatcher(session: client), isTrue);
+    });
+  }
+
   group('MutterIdleProbe', () {
     test('reads the idle time in milliseconds', () async {
       await provide(
