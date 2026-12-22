@@ -27,7 +27,7 @@ Ein Branch und ein PR pro Task. Tasks ohne gegenseitige Abhängigkeit (siehe "Ab
 | A7 | T07 Desktop-App | **nur Linux**: Screenshots nur Linux, Fokus-Check nur GNOME und KDE; Windows-Screenshots und -Fokus-Check in Phase B. Wayland siehe Hinweis unten |
 | A8 | T10 Release | nur Linux: Workflow baut AppImage (optional `.deb`) bei Tag `v*`; Abnahme: Test-Tag erzeugt ein Release mit AppImage, AppImage startet auf Ubuntu 24.04. Windows/Android-Artefakte in Phase B/C |
 
-**Stand Phase A (22.12.2026):** A1 bis A8 sind gemergt, dazu kamen Englisch, das Willkommensfenster (D5) und die Vollbild-Erkennung. Veröffentlicht sind die Vorabversionen `v0.1.0-rc.1` und `v0.1.0-rc.2`; `v0.1.0` ist in Vorbereitung (AppImages, GNOME-Erweiterung als ZIP, `SHA256SUMS`; Einleitung der Release Notes in `docs/releases/v0.1.0.md`). Ein `.deb` gibt es nicht. Offene Prüfungen stehen in Abschnitt 4. Die Haken in den Tasks bleiben unverändert, weil sie auch spätere Plattformen betreffen.
+**Stand Phase A (22.12.2026):** A1 bis A8 sind gemergt, dazu kamen Englisch, das Willkommensfenster (D5) und die Vollbild-Erkennung. Veröffentlicht sind die Vorabversionen `v0.1.0-rc.1` und `v0.1.0-rc.2`; `v0.1.0` ist in Vorbereitung (AppImages, GNOME-Erweiterung als ZIP, `SHA256SUMS`; Einleitung der Release Notes in `docs/releases/v0.1.0.md`). Ein `.deb` gibt es nicht. Beide AppImages brauchen glibc ab 2.38. Offene Prüfungen stehen in Abschnitt 4. Die Haken in den Tasks bleiben unverändert, weil sie auch spätere Plattformen betreffen.
 
 **Phase B: Windows** (in Arbeit, PR #20). T04-Windows-Backend, T07 für Windows (`flutter create --platforms=windows`), T10 Installer.
 
@@ -91,7 +91,7 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
   - Countdown abgelaufen: `done`, `showDone`, nach 4 s `hide`, Intervall auf 0.
   - `skip`: `skipped`, `hide`, Intervall auf 0. `snooze`: `snoozed`, `worked = interval - 5 min`, `snoozesInRow + 1`.
   - Während `inBreak` geht der Nutzer in den Leerlauf oder sperrt: zählt als `done` (er ist ja weg vom Schirm).
-  - `fullscreenAppActive` und Einstellung aktiv: Pause höchstens 10 Minuten verschieben, dann trotzdem zeigen.
+  - `fullscreenAppActive` und Einstellung aktiv: Pause höchstens 10 Minuten verschieben, dann trotzdem zeigen. Leerlauf geht vor: 5 Minuten ohne Eingabe setzen das Intervall auch im Vollbild zurück.
   - Ruhezeiten: Phase `quietHours`, nichts zählt. `pauseFor` / `pauseUntilTomorrow` (bis 04:00 nächster Tag) / `resume`.
   - Bildschirmzeit (aktiv gezählt) geht minütlich gebündelt an `StatsRepository.addActiveTime`, Records an `addBreak`.
   - Einstellungsänderungen wirken sofort (neues Intervall gilt für das laufende Intervall).
@@ -261,7 +261,8 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 
 - [ ] Desktop ohne Handy: 20 Minuten tippen, Karte erscheint unten rechts, Fokus bleibt im Editor, nach 20 s "Gut gemacht", Statistik +1
 - [ ] Desktop: 6 Minuten weg vom PC, Intervall startet neu, keine Karte
-- [ ] Desktop: Vollbild-Video, Karte wird höchstens 10 Minuten verschoben
+- [ ] Desktop: Vollbild mit Eingaben (mindestens alle 5 Minuten), Karte wird höchstens 10 Minuten verschoben
+- [ ] Desktop: Vollbild-Video ohne Eingabe, nach 5 Minuten startet das Intervall neu, keine Karte
 - [ ] Handy ohne PC (Android): Erinnerung nach 20 Minuten Bildschirm an, Aktion "Pause starten" öffnet M3, Eule animiert
 - [ ] iOS: Erinnerungen nur in den aktiven Zeiten, Hinweis-Karte sichtbar
 - [ ] Zehn Pausen hintereinander: nie zweimal dieselbe Eulen-Animation
@@ -275,13 +276,16 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 | Punkt | Stand |
 | --- | --- |
 | 20 Minuten tippen, Karte, Fokus, Statistik | teilweise: Karte unten rechts, "Gut gemacht" und Statistik mit "Pause jetzt" geprüft, Fokus in #9 von Hand; ein echtes Intervall von 20 Minuten fehlt |
-| 6 Minuten weg, Intervall startet neu | nur per Test; Leerlauf-Erkennung läuft (Mutter, logind) |
-| Vollbild verschiebt höchstens 10 Minuten | teilweise: nach einem Neustart war die GNOME-Erweiterung aktiv, und das AppImage bekam für ein natives Wayland-Fenster im Fokus nacheinander "nein, ja, nein" (22.12.); das Verschieben selbst nur per Test, ein echtes Intervall mit Video fehlt |
-| Autostart mit Tray nach Neustart | geprüft (22.12.) |
+| 6 Minuten weg, Intervall startet neu | geprüft: fünf reale Minuten Leerlauf; sechs Minuten mit simulierter Uhr |
+| Vollbild verschiebt höchstens 10 Minuten | teilweise: nach einem Neustart war die GNOME-Erweiterung aktiv, und das AppImage bekam für ein natives Wayland-Fenster im Fokus nacheinander "nein, ja, nein"; mit synthetischen Eingaben und GTK-Testfenstern kam die Karte nach dem Schlummern eine Sekunde nach Vollbildende oder nach 9:59 Minuten Aufschub; ein echtes Intervall mit Videoplayer fehlt |
+| Vollbild-Video ohne Eingabe | Verhalten festgelegt (Leerlauf geht vor); mit echtem Videoplayer nicht geprüft |
+| Autostart mit Tray nach Neustart | geprüft mit Pfad ohne Leerzeichen; Pfad mit Leerzeichen per Test (`gio launch`) und mit dem Autostart-Generator von systemd, nicht mit echter Anmeldung |
 | Nie zweimal dieselbe Animation | geprüft: 33 Pausen hintereinander ohne Wiederholung |
 | "Bewegung reduzieren" | nur per Test |
 | Ruhezeiten und "Bis morgen aus" | nur per Test |
 | Dunkles Theme lesbar | geprüft: Popover, Karte, oberer Teil der Einstellungen |
-| Keine Netzwerkanfragen | kein Netzwerkcode in App und Paketen, keine offene Verbindung bei laufender App; kein Proxy- oder Firewall-Log |
+| Keine Netzwerkanfragen | kein Netzwerkcode in App und Paketen, keine offene Verbindung bei laufender App; zwei überwachte Erststarts und eine Pause ohne Internet- oder DNS-Verbindung; kein Langzeit-Log |
 
-Auf keinem echten Desktop geprüft: KDE Plasma, eine X11-Sitzung, GNOME 45 bis 49.
+**Releaseprüfung (22.12.2026, `main` 68be856, x86_64):** kein Absturz, aber Korrekturen vor dem stabilen Tag nötig. Sie entstehen auf `fix/linux-release-qa` (Leerlauf und "Pause jetzt", Speichern beim Beenden, "Bis morgen aus" über Neustarts, Tastaturfokus und Reglernamen, Autostart-Pfade, Dokumentation). Die Tabelle beschreibt den Stand vor diesen Korrekturen, außer beim Autostart-Pfad. Danach braucht es einen neuen Release Candidate und eine erneute Prüfung.
+
+Nicht geprüft: KDE Plasma, eine native X11-Sitzung, GNOME 45 bis 49, das AppImage der Releaseprüfung auf arm64 (nur statisch), echter Sperrbildschirm und Suspend, mehrere Monitore, Skalierung, Ton, Orca, Langzeitbetrieb.

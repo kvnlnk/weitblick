@@ -34,9 +34,11 @@ by looking into the distance.
 - Desktop: tray icon with an 8-step progress ring, popover from the tray, break card bottom right,
   settings window, welcome window on first launch. Linux runs under XWayland so the card can be
   placed and kept on top. Linux panels open the tray menu on click; its first entry opens the popover.
-- Full-screen apps delay a break by at most 10 minutes. X11 needs nothing extra; GNOME on Wayland
-  needs the optional GNOME Shell extension, which shares only yes or no. Other Wayland desktops
-  reveal only XWayland apps.
+- After 5 minutes without input the user counts as away and the interval starts over. This also holds
+  for passive watching in full screen: a video without input is idle time, not screen time.
+- With input, full-screen apps delay a break by at most 10 minutes. X11 needs nothing extra; GNOME
+  on Wayland needs the optional GNOME Shell extension, which shares only yes or no. Other Wayland
+  desktops reveal only XWayland apps.
 - Phone: reminder via notification, break screen, statistics.
 - Screen time is measured per device (idle and lock detection on desktop, screen activity on phone).
 - Desktop and phone each work completely on their own. Pairing PC and phone (shared screen time,
@@ -44,6 +46,7 @@ by looking into the distance.
 
 ## Capabilities and Constraints
 
+- The Linux AppImages need glibc 2.38 or newer on both architectures (x86_64, aarch64).
 - Free and open source, distributed via GitHub releases (AppImage and the optional GNOME
   extension first, Windows installer and mobile packages later). The app has no update check.
 - Offline and private: no analytics, no tracking, no own server. Without pairing, all data stays
