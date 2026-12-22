@@ -176,6 +176,7 @@ final class LinuxActivitySource implements ActivitySource {
     // A measurement started before stop() must neither query nor touch the restarted run.
     if (generation != _generation) return;
     // Read the lock after a possibly slow idle query, so it matches the sample time.
+    final measuredAt = _clock.now();
     final lockAnswer = await _ask(_lockProbe, _lockProbe.isLocked);
     if (generation != _generation) return;
     final (fullscreenProbe, fullscreen) = await _fullscreen(generation);
@@ -187,7 +188,7 @@ final class LinuxActivitySource implements ActivitySource {
       ActivitySample(
         state: (lockAnswer ?? false) ? ActivityState.locked : ActivityState.active,
         idleFor: idle ?? Duration.zero,
-        at: _clock.now(),
+        at: measuredAt,
         fullscreenAppActive: fullscreen,
       ),
     );

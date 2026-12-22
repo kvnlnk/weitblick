@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:weitblick_ui/weitblick_ui.dart';
 
 /// Lays out [child] at its natural size, independent of the window size, and
 /// reports that size through [onSize] after the frame.
@@ -34,7 +35,9 @@ class FitContent extends StatelessWidget {
     minHeight: 0,
     maxWidth: double.infinity,
     child: SingleChildScrollView(
-      child: _SizeReporter(onSize: onSize, child: child),
+      child: FocusRingReveal(
+        child: _SizeReporter(onSize: onSize, child: child),
+      ),
     ),
   );
 }

@@ -621,6 +621,220 @@ void main() {
       expect(engine.current.worked, sec(11));
     });
   });
+
+  group('interruptions', () {
+    const lunch = WeitblickSettings(
+      quietHours: [
+        TimeWindow(start: DayTime(12, 0), end: DayTime(13, 0), weekdays: TimeWindow.everyDay),
+      ],
+    );
+
+    for (final stale in ['idle', 'locked']) {
+      test('a manual break right after returning from $stale runs its full length', () {
+        final h = EngineHarness()..active(min(3));
+        stale == 'idle' ? h.idle(min(6)) : h.locked(min(6));
+        h.clock.advance(sec(2));
+        h.engine.startBreakNow();
+        h.clock.advance(sec(3));
+        expect(h.state.phase, EnginePhase.inBreak);
+        expect(h.state.breakRemaining, sec(17));
+
+        h.active(sec(17));
+        expect(h.records.last.outcome, BreakOutcome.done);
+        expect(h.presenter.calls.last, 'showDone');
+      });
+    }
+
+    test('a sample that missed the manual action does not end the break', () {
+      final h = EngineHarness()
+        ..idle(min(6))
+        ..engine.startBreakNow();
+      h.clock.advance(sec(1));
+      h.source.emitState(ActivityState.active, idleFor: min(6));
+      expect(h.state.phase, EnginePhase.inBreak);
+    });
+
+    test('locking the screen still ends a manual break', () {
+      final h = EngineHarness()
+        ..idle(min(6))
+        ..engine.startBreakNow()
+        ..active(sec(5))
+        ..locked(sec(1));
+      expect(h.state.phase, isNot(EnginePhase.inBreak));
+      expect(h.records.last.outcome, BreakOutcome.done);
+    });
+
+    test('resuming after an outdated idle sample does not reset the interval', () {
+      final h = EngineHarness()..active(min(10));
+      h.engine.pauseFor(min(30));
+      h.idle(min(4) + sec(58));
+      h.clock.advance(sec(1));
+      h.engine.resume();
+      h.clock.advance(sec(2));
+      expect(h.state.phase, EnginePhase.focusing);
+      expect(h.state.worked, min(10) + sec(2));
+    });
+
+    test('being away during a user pause resets the interval', () {
+      final h = EngineHarness()..active(min(19));
+      h.engine.pauseFor(const Duration(hours: 1));
+      h.idle(min(55));
+      expect(h.state.phase, EnginePhase.paused);
+      expect(h.state.worked, Duration.zero);
+      expect(h.records.single.outcome, BreakOutcome.rested);
+
+      h.active(min(7));
+      expect(h.state.phase, EnginePhase.focusing);
+      expect(h.state.worked, min(2));
+      expect(h.presenter.calls, isEmpty);
+    });
+
+    test('being away during quiet hours resets the interval', () {
+      final h = EngineHarness(settings: lunch, start: DateTime(2026, 12, 1, 11, 41))
+        ..active(min(20))
+        ..locked(min(30));
+      expect(h.state.phase, EnginePhase.quietHours);
+      expect(h.state.worked, Duration.zero);
+      expect(h.records.single.outcome, BreakOutcome.rested);
+
+      h.active(min(34));
+      expect(h.state.phase, EnginePhase.focusing);
+      expect(h.state.worked, min(5));
+    });
+
+    test('a suspend that ends inside quiet hours resets the interval', () {
+      final h = EngineHarness(
+        settings: lunch,
+        start: DateTime(2026, 12, 1, 11, 40),
+        manualTicks: true,
+      );
+      h.source.emitState(ActivityState.active);
+      for (var i = 0; i < 5; i++) {
+        h.clock.advance(sec(1));
+        h.tick();
+      }
+      h.clock.advance(min(40));
+      h.source.emitState(ActivityState.active);
+      expect(h.state.phase, EnginePhase.quietHours);
+      expect(h.state.worked, Duration.zero);
+    });
+
+    test('a user pause restarts the fullscreen limit', () {
+      final h = EngineHarness()..active(min(21), fullscreen: true);
+      h.engine.pauseFor(min(60));
+      h.active(min(69), fullscreen: true);
+      expect(h.presenter.calls, isEmpty);
+      h.active(min(1) + sec(1), fullscreen: true);
+      expect(h.state.phase, EnginePhase.inBreak);
+    });
+
+    test('quiet hours restart the fullscreen limit', () {
+      final h = EngineHarness(settings: lunch, start: DateTime(2026, 12, 1, 11, 39))
+        ..active(min(21), fullscreen: true)
+        ..active(min(69), fullscreen: true);
+      expect(h.presenter.calls, isEmpty);
+      h.active(min(1) + sec(1), fullscreen: true);
+      expect(h.state.phase, EnginePhase.inBreak);
+    });
+
+    test('a longer interval restarts the fullscreen limit', () {
+      final h = EngineHarness()..active(min(21), fullscreen: true);
+      h.settingsChanges.add(const WeitblickSettings(interval: Duration(minutes: 40)));
+      h.active(min(28), fullscreen: true);
+      expect(h.presenter.calls, isEmpty);
+      h.active(min(1), fullscreen: true);
+      expect(h.state.phase, EnginePhase.inBreak);
+    });
+
+    test('unrelated settings keep the running fullscreen limit', () {
+      final h = EngineHarness()..active(min(25), fullscreen: true);
+      h.settingsChanges.add(const WeitblickSettings(sound: false));
+      h.active(min(5), fullscreen: true);
+      expect(h.state.phase, EnginePhase.inBreak);
+    });
+
+    test('no input for 5 minutes is a rest even in fullscreen', () {
+      final h = EngineHarness()..active(min(19));
+      final start = h.clock.now();
+      h.clock.advanceInSteps(min(6), sec(5), () {
+        h.source.emitState(
+          ActivityState.active,
+          idleFor: h.clock.now().difference(start),
+          fullscreen: true,
+        );
+      });
+      expect(h.state.phase, EnginePhase.resting);
+      expect(h.presenter.calls, isEmpty);
+    });
+  });
+
+  group('clock set back', () {
+    late _AdjustableClock clock;
+    late ManualTicker ticker;
+    late FakeActivitySource source;
+    late FakeBreakPresenter presenter;
+    late DefaultBreakEngine engine;
+
+    setUp(() {
+      clock = _AdjustableClock(DateTime(2026, 12, 1, 9));
+      ticker = ManualTicker();
+      source = FakeActivitySource(clock: clock);
+      unawaited(source.start());
+      presenter = FakeBreakPresenter();
+      engine = DefaultBreakEngine(
+        source: source,
+        presenter: presenter,
+        picker: FakeOwlAnimationPicker(),
+        stats: InMemoryStatsRepository(),
+        settings: const WeitblickSettings(),
+        clock: clock,
+        ticker: ticker,
+        deviceId: 'test-device',
+      );
+      source.emitState(ActivityState.active);
+    });
+
+    void run(int seconds, {bool fullscreen = false}) {
+      for (var i = 1; i <= seconds; i++) {
+        clock.now_ = clock.now_.add(sec(1));
+        if (i % 5 == 0) source.emitState(ActivityState.active, fullscreen: fullscreen);
+        ticker.fire();
+      }
+    }
+
+    test('does not prolong a running break or the done card', () {
+      engine.startBreakNow();
+      run(5);
+      clock.now_ = clock.now_.subtract(min(10));
+      run(16);
+      expect(engine.current.phase, EnginePhase.focusing);
+      expect(presenter.calls.last, 'showDone');
+
+      clock.now_ = clock.now_.subtract(min(10));
+      run(5);
+      expect(presenter.calls.last, 'hide');
+    });
+
+    test('does not shorten a break started before the next tick', () {
+      run(5);
+      clock.now_ = clock.now_.subtract(min(10));
+      engine.startBreakNow();
+      expect(engine.current.breakRemaining, sec(20));
+      run(19);
+      expect(engine.current.phase, EnginePhase.inBreak);
+      expect(engine.current.breakRemaining, sec(1));
+      run(1);
+      expect(engine.current.phase, EnginePhase.focusing);
+    });
+
+    test('does not prolong the fullscreen limit', () {
+      source.emitState(ActivityState.active, fullscreen: true);
+      run(25 * 60, fullscreen: true);
+      clock.now_ = clock.now_.subtract(min(30));
+      run(5 * 60 + 5, fullscreen: true);
+      expect(engine.current.phase, EnginePhase.inBreak);
+    });
+  });
 }
 
 /// Clock whose time a test sets directly, also backwards.

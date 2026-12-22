@@ -85,6 +85,10 @@ final class JsonStatsRepository implements StatsRepository {
     };
   });
 
+  /// Completes once every operation requested so far has finished, e.g. before
+  /// the process exits. Never fails; a failed write reports to its own caller.
+  Future<void> drain() => _queue.run(() async {});
+
   /// Deletes all statistics, including backups of corrupt files.
   Future<void> clear() => _queue.run(() async {
     if (_dir.existsSync()) await _dir.delete(recursive: true);

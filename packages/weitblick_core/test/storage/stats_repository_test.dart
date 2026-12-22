@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -39,6 +40,29 @@ void main() {
       DayStats(day: DateTime(2026, 12, 2)),
       DayStats(day: DateTime(2026, 12, 3), done: 1),
     ]);
+  });
+
+  test('drain waits for writes that nobody awaited', () async {
+    final repo = JsonStatsRepository(dir);
+    final day = DateTime(2026, 12, 1, 10);
+    unawaited(repo.addActiveTime(day, const Duration(seconds: 40)));
+    unawaited(repo.addBreak(record(day, BreakOutcome.done)));
+    await repo.drain();
+
+    // Read the file directly: a second repository would hide a late write.
+    final file = File('${dir.path}/stats/2026-12.json');
+    final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+    expect(json['activeMs'], {'2026-12-01': 40000});
+    expect(json['breaks'], hasLength(1));
+  });
+
+  test('drain completes even if an earlier write failed', () async {
+    File('${dir.path}/stats').writeAsStringSync('not a directory');
+    final repo = JsonStatsRepository(dir);
+    final write = repo.addActiveTime(DateTime(2026, 12), const Duration(seconds: 1));
+    final failed = expectLater(write, throwsA(isA<FileSystemException>()));
+    await repo.drain();
+    await failed;
   });
 
   group('month boundaries', () {

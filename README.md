@@ -53,6 +53,9 @@ file name in step 3. It works the same way, but cannot detect full-screen apps.
 
 ### Requirements
 
+- **glibc 2.38 or newer**, on x86_64 and aarch64 alike. `ldd --version` prints yours in the first
+  line. Ubuntu 24.04, Debian 13 and Fedora 39 or later have it; Ubuntu 22.04 and Debian 12 are too
+  old.
 - **GTK 3**, which desktop distributions normally include.
 - **Tray integration.** GNOME needs the extension
   [AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/).
@@ -72,10 +75,13 @@ file name in step 3. It works the same way, but cannot detect full-screen apps.
 ### Full-screen apps on GNOME (optional)
 
 **Delay reminders during full-screen apps** („Erinnerung bei Vollbild-Apps verschieben“) holds a
-break back by 10 minutes at most while the focused window is in full screen. On Wayland, GNOME does
-not tell apps about other windows, so Weitblick needs a small GNOME Shell extension (GNOME 45–50,
-tested on 50). It answers only yes or no, never which app or window it is. In an X11 session you do
-not need it. It needs Weitblick 0.1.0 or later; the previews do not use it.
+break back by 10 minutes at most while the focused window is in full screen and you keep using the
+mouse or keyboard. If you only watch, [being away](#use) comes first: after 5 minutes without input
+the interval starts over, also in full screen.
+
+On Wayland, GNOME does not tell apps about other windows, so Weitblick needs a small GNOME Shell
+extension (GNOME 45–50, tested on 50). It answers only yes or no, never which app or window it is.
+In an X11 session you do not need it. It needs Weitblick 0.1.0 or later; the previews do not use it.
 
 1. Download `fullscreen@de.weitblick.shell-extension.zip` from the same release as the AppImage. The
    `sha256sum` command above checks it too.
@@ -104,11 +110,15 @@ Weitblick does not look for updates, because it never goes online. To update:
 3. Replace the file under the same name, for example `~/Applications/Weitblick.AppImage`, make it
    executable and start it. Your settings and statistics stay.
 
+**Starting at sign-in** always uses the path from when you turned it on. An update does not change
+it. If the new file has another name or folder, or if the path contains spaces and the entry comes
+from a preview, start the new file, then turn **Start with the system** („Mit dem System starten“)
+off and on again in the settings.
+
 To update the GNOME extension, repeat its steps 1 to 3. It stays turned on.
 
-**Coming from a preview (`0.1.0-rc.1` or `0.1.0-rc.2`)?** Update the same way; you skip the welcome
-window. If you kept the version in the file name, sign-in still starts the old file: start the new
-one, then turn **Start with the system** („Mit dem System starten“) off and on again in the settings.
+**Coming from a preview (`0.1.0-rc.1` or `0.1.0-rc.2`)?** Update the same way; you normally
+skip the welcome window. It appears once if the preview has not saved any settings or statistics yet.
 Keep the old AppImage until you are happy with the new one. To go back to `0.1.0-rc.2`, quit
 Weitblick and put the old file in place again; both versions use the same settings and statistics.
 
@@ -137,8 +147,11 @@ gnome-extensions uninstall fullscreen@de.weitblick
   your system preferences and falls back to English. The tray and windows switch immediately.
 - **When the card appears**, look into the distance until it says “Well done”. You can skip the break
   or ask to be reminded in 5 minutes.
-- **Being away counts.** After 5 minutes without input, or when you lock the screen, the interval
-  starts over.
+- **Being away counts.** After 5 minutes without mouse or keyboard input, or when you lock the
+  screen, the interval starts over. Watching a video without touching anything counts as being away
+  too, even in full screen.
+- **Until tomorrow** means until the next 4:00 in the morning, also if you restart Weitblick or the
+  computer before then.
 - **In the settings** you can change the interval and break length, and set quiet hours.
 
 <picture>
@@ -148,18 +161,20 @@ gnome-extensions uninstall fullscreen@de.weitblick
 
 ## Troubleshooting
 
-**The AppImage does not start.** Run it in a terminal to see the message. If it mentions FUSE,
-install the package `fuse3`, or start the file with `--appimage-extract-and-run`. The entry for
-starting at sign-in does not include that option, so it needs FUSE.
+**The AppImage does not start.** Run it in a terminal to see the message. If it says
+`GLIBC_2.38' not found`, your distribution is too old, see [Requirements](#requirements). If it
+mentions FUSE, install the package `fuse3`, or start the file with `--appimage-extract-and-run`. The
+entry for starting at sign-in does not include that option, so it needs FUSE.
 
 **There is no owl in the tray.** On GNOME, check that the AppIndicator extension is installed and
 turned on, then sign out and back in. Without a tray, Weitblick opens its window at startup;
 start it again to reopen the window.
 
 **Weitblick does not start when you sign in.** Look at the path after `Exec=` in
-`~/.config/autostart/weitblick.desktop`. It must lead to your AppImage and contain no spaces. If you
-moved or renamed the file, start it from the new place and turn **Start with the system** off and on
-again in the settings.
+`~/.config/autostart/weitblick.desktop`. It must lead to your AppImage, and a path with spaces must
+be in quotes. If you moved or renamed the file, or the quotes are missing, start the file from where
+it is now and turn **Start with the system** off and on again in the settings. Avoid the characters
+`"`, `'`, `$`, `%`, `\` and the backtick in the path: not every desktop can start such an entry.
 
 **A break appears on top of a full-screen app.** After 10 minutes that is intended. If it happens
 right away, check that **Delay reminders during full-screen apps** is on, then look at **Settings →

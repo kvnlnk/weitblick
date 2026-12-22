@@ -39,14 +39,16 @@ class LanguagePicker extends StatelessWidget {
             final fitsInRow =
                 constraints.maxWidth >= MediaQuery.textScalerOf(context).scale(_rowWidth);
             if (fitsInRow) {
-              return SegmentedButton<LanguagePreference>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final (language, label) in choices)
-                    ButtonSegment(value: language, label: Text(label)),
-                ],
-                selected: {value},
-                onSelectionChanged: (v) => onChanged(v.single),
+              return KeyboardFocusRing(
+                child: SegmentedButton<LanguagePreference>(
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final (language, label) in choices)
+                      ButtonSegment(value: language, label: Text(label)),
+                  ],
+                  selected: {value},
+                  onSelectionChanged: (v) => onChanged(v.single),
+                ),
               );
             }
             return RadioGroup<LanguagePreference>(
@@ -57,10 +59,12 @@ class LanguagePicker extends StatelessWidget {
               child: Column(
                 children: [
                   for (final (language, label) in choices)
-                    RadioListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: language,
-                      title: Text(label),
+                    KeyboardFocusRing(
+                      child: RadioListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: language,
+                        title: Text(label),
+                      ),
                     ),
                 ],
               ),

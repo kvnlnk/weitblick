@@ -86,6 +86,23 @@ void main() {
     }
   }
 
+  test('a slow fullscreen reply does not make an older lock reading look fresh', () async {
+    final reply = Completer<bool?>();
+    final probe = FakeFullscreenProbe('slow')..hanging = reply;
+    final s = source(lock: FakeLockProbe(true), fullscreen: [probe]);
+    addTearDown(s.close);
+    final measuredAt = clock.now();
+    final started = s.start();
+    await pumpEventQueue();
+    expect(probe.calls, 1);
+    await advance(const Duration(seconds: 2));
+    reply.complete(false);
+    await started;
+    await pumpEventQueue();
+    expect(samples.single.state, ActivityState.locked);
+    expect(samples.single.at, measuredAt);
+  });
+
   test('emits a sample right after start and then every 5 seconds', () async {
     final probe = FakeIdleProbe('mutter', const Duration(seconds: 42));
     final s = source(idle: [probe]);
