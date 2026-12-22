@@ -8,6 +8,9 @@
 #
 # Groups: "Features" (feat), "Fixes" (fix), "Other changes" (everything else).
 # A breaking change (`feat!:` or `fix(scope)!:`) is marked as such.
+#
+# If the tagged commit contains docs/releases/<tag>.md, its text comes first, followed by
+# the generated changelog. The file is optional.
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -73,6 +76,13 @@ print_section() {
   printf '%s\n' "$@"
   printf '\n'
 }
+
+# Read from the commit, not the working tree, so the notes always match the tag.
+intro="$ref:docs/releases/$ref.md"
+if git cat-file -e "$intro" 2>/dev/null; then
+  git cat-file blob "$intro"
+  printf '\n\n'
+fi
 
 if [[ -n "$previous" ]]; then
   printf 'Changes since %s.\n\n' "$previous"

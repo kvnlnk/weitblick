@@ -32,7 +32,11 @@ by looking into the distance.
 ## Operating Context
 
 - Desktop: tray icon with an 8-step progress ring, popover from the tray, break card bottom right,
-  settings window. Linux runs under XWayland so the card can be placed and kept on top.
+  settings window, welcome window on first launch. Linux runs under XWayland so the card can be
+  placed and kept on top. Linux panels open the tray menu on click; its first entry opens the popover.
+- Full-screen apps delay a break by at most 10 minutes. X11 needs nothing extra; GNOME on Wayland
+  needs the optional GNOME Shell extension, which shares only yes or no. Other Wayland desktops
+  reveal only XWayland apps.
 - Phone: reminder via notification, break screen, statistics.
 - Screen time is measured per device (idle and lock detection on desktop, screen activity on phone).
 - Desktop and phone each work completely on their own. Pairing PC and phone (shared screen time,
@@ -40,8 +44,8 @@ by looking into the distance.
 
 ## Capabilities and Constraints
 
-- Free and open source, distributed via GitHub releases (AppImage first, Windows installer and
-  mobile packages later).
+- Free and open source, distributed via GitHub releases (AppImage and the optional GNOME
+  extension first, Windows installer and mobile packages later). The app has no update check.
 - Offline and private: no analytics, no tracking, no own server. Without pairing, all data stays
   on the device; optional pairing only exchanges data between the user's own devices.
   Fonts are bundled, never loaded at runtime.
@@ -49,13 +53,15 @@ by looking into the distance.
   the fallback. The welcome window and settings allow a manual override.
 - Interval, break length, snooze, quiet hours, autostart and theme are user settings; the app
   follows the system theme by default.
-- Phases: A Linux desktop, B Windows, C Android, D iOS, E optional pairing (see `TASKS.md`).
+- Phases: A Linux desktop (built, first stable release is 0.1.0), B Windows, C Android, D iOS,
+  E optional pairing (see `TASKS.md`). B to E are plans, not features.
 
 ## Brand Commitments
 
 - Name and claim: **Weitblick**, "20 Minuten Fokus. 20 Sekunden Horizont."
-- Voice: short, friendly, German, "Du". No exclamation cascades, no guilt, no health pathos.
-  Buttons start with a verb. Skipped breaks are "kein Problem".
+- Voice: short, friendly, German with "Du" and an English version in the same tone. No exclamation
+  cascades, no guilt, no health pathos. Buttons start with a verb. Skipped breaks are "kein
+  Problem".
 - Two states carry the brand: focus (`pine`, calm, nearly invisible) and break (`horizon` amber,
   only while a break is due or running).
 - The pixel owl (`design/mascot/`) is the face of the app: silent, no speech bubbles, no name in the
@@ -64,9 +70,12 @@ by looking into the distance.
 
 ## Evidence on Hand
 
-- Brand book, screen descriptions D1–D4 and mobile screens, design tokens: `design/`.
+- Brand book, screen descriptions D1–D5 and mobile screens, design tokens: `design/`.
 - Owl sprite sheet, animations JSON, static SVGs, GIFs and app icon: `design/mascot/`.
 - Generated tray and app icons: `assets/icons/`.
+- README pictures rendered from the real widgets: `assets/showcase/`.
+- Tested on a real desktop: Ubuntu with GNOME on Wayland only. KDE Plasma and X11 sessions are not
+  verified (status in `TASKS.md`).
 - No users, testimonials, store listings or usage numbers exist yet; do not invent any.
 
 ## Product Principles

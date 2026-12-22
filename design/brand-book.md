@@ -2,9 +2,9 @@
 
 **20 Minuten Fokus. 20 Sekunden Horizont.**
 
-Weitblick erinnert dich an die 20-20-20-Regel: Alle 20 Minuten Bildschirmzeit für 20 Sekunden etwa 6 Meter weit in die Ferne schauen. Die App läuft als Tray-App auf Windows und Linux und als Smartphone-App. Beide funktionieren komplett eigenständig. Optional lassen sich PC und Handy koppeln, dann zählt die Bildschirmzeit beider Geräte zusammen und die Erinnerung kommt auf dem Gerät, das du gerade benutzt.
+Weitblick erinnert dich an die 20-20-20-Regel: Alle 20 Minuten Bildschirmzeit für 20 Sekunden etwa 6 Meter weit in die Ferne schauen. Weitblick ist als Tray-App für Linux und Windows und als Smartphone-App gedacht; die Linux-App gibt es bereits, Windows und Handy sind geplant. Desktop und Handy funktionieren komplett eigenständig. Optional lassen sich PC und Handy koppeln, dann zählt die Bildschirmzeit beider Geräte zusammen und die Erinnerung kommt auf dem Gerät, das du gerade benutzt.
 
-Dies ist ein kleines erstes Design System, frei entworfen (es gab keine bestehende Marke als Quelle). Logo und Komponenten folgen später.
+Dies ist ein kleines erstes Design System, frei entworfen (es gab keine bestehende Marke als Quelle). Die Komponenten liegen in `packages/weitblick_ui`, ein Logo folgt später.
 
 ## Idee
 
@@ -16,7 +16,7 @@ Der Name ist die Anweisung: den Blick weit machen. Die Marke spielt mit zwei Zus
 
 ## Stimme und Texte
 
-Kurz, freundlich, auf Deutsch, per Du. Keine Ausrufezeichen-Kaskaden, keine Schuldgefühle, kein Gesundheits-Pathos.
+Kurz, freundlich, auf Deutsch per Du. Die englische Fassung hat denselben Ton. Keine Ausrufezeichen-Kaskaden, keine Schuldgefühle, kein Gesundheits-Pathos.
 
 - Do: "Zeit für Weitblick. Schau 20 Sekunden aus dem Fenster."
 - Do: "Gut gemacht. Weiter geht's in 20 Minuten."
@@ -61,7 +61,7 @@ Stile: `display`, `title`, `heading`, `body`, `body-sm`, `label`, `timer`, `time
 
 ## Kernmomente der App
 
-1. **Tray / Menüleiste (Desktop):** kleines Ring-Icon, das sich in `pine` über 20 Minuten füllt. Klick öffnet ein Popover auf `surface-raised` mit `timer-sm`, "Pause jetzt starten" und "Erinnerungen 1 Stunde aus". Ist ein Handy gekoppelt, zeigt es "Handy verbunden"; sonst nichts (die Kopplung ist optional und steht in den Einstellungen).
+1. **Tray / Menüleiste (Desktop):** kleines Ring-Icon, das sich in `pine` über 20 Minuten füllt. Klick (unter Linux der Menüeintrag "Weitblick öffnen") öffnet ein Popover auf `surface-raised` mit `timer-sm`, "Pause jetzt starten" und "Erinnerungen 1 Stunde aus". Ist ein Handy gekoppelt, zeigt es "Handy verbunden"; sonst nichts (die Kopplung ist optional und steht in den Einstellungen).
 2. **Erinnerung:** System-Notification bzw. Push auf dem Handy, Akzent `horizon`, Eule im Zustand Weitblick. Text: "Zeit für Weitblick".
 3. **Pausen-Karte (Desktop):** Kein Vollbild. Unten rechts erscheint eine Karte auf `surface-raised` (`radius-lg`): links die animierte Eule auf `horizon-soft`, daneben "Zeit für Weitblick" und "Schau 20 Sekunden auf etwas, das mindestens 6 Meter weg ist.", darunter ein Fortschrittsbalken in `horizon` mit Restzeit in `mono`. Aktionen: "Überspringen", "In 5 Min. erinnern". Danach kurz "Gut gemacht", dann schließt sich die Karte selbst. Die Karte nimmt nie den Fokus, du kannst weiterarbeiten.
 4. **Statistik:** Tagesbalken in `pine`, Pausen-Marker in `horizon`.
