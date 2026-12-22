@@ -43,6 +43,8 @@ void main() {
     await storage.settings.save(const WeitblickSettings(sound: false));
     await storage.stats.addBreak(record(DateTime(2026, 12, 1, 10)));
     await File('${dir.path}/settings.json.corrupt-1').writeAsString('old');
+    await File('${dir.path}/paused-until').writeAsString('2026-12-02T04:00:00');
+    await File('${dir.path}/paused-until.tmp').writeAsString('unfinished');
     final seen = <WeitblickSettings>[];
     final sub = storage.settings.watch().listen(seen.add);
 
