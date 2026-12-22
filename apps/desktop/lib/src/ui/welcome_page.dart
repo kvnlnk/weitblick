@@ -96,11 +96,13 @@ class WelcomePage extends StatelessWidget {
                   onChanged: (v) => onChanged(settings.copyWith(language: v)),
                 ),
                 const SizedBox(height: WeitblickSpacing.space2),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.settingAutostart),
-                  value: settings.launchAtStartup,
-                  onChanged: (v) => onChanged(settings.copyWith(launchAtStartup: v)),
+                KeyboardFocusRing(
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.settingAutostart),
+                    value: settings.launchAtStartup,
+                    onChanged: (v) => onChanged(settings.copyWith(launchAtStartup: v)),
+                  ),
                 ),
               ],
             ),
@@ -123,32 +125,34 @@ class WelcomePage extends StatelessWidget {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
-          child: ConstrainedBox(
-            // The actions sit at the bottom of the window; longer content scrolls.
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Padding(
-              padding: const EdgeInsets.all(WeitblickSpacing.space6),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ExcludeFocus(
-                    excluding: saving,
-                    child: AbsorbPointer(absorbing: saving, child: intro),
-                  ),
-                  if (saveFailed)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l10n.welcomeSaveError,
-                        style: WeitblickTextStyles.bodySm.copyWith(color: colors.danger),
-                      ),
+          child: FocusRingReveal(
+            child: ConstrainedBox(
+              // The actions sit at the bottom of the window; longer content scrolls.
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Padding(
+                padding: const EdgeInsets.all(WeitblickSpacing.space6),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ExcludeFocus(
+                      excluding: saving,
+                      child: AbsorbPointer(absorbing: saving, child: intro),
                     ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: WeitblickSpacing.space4),
-                    child: saving ? const LinearProgressIndicator() : actions,
-                  ),
-                ],
+                    if (saveFailed)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          l10n.welcomeSaveError,
+                          style: WeitblickTextStyles.bodySm.copyWith(color: colors.danger),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: WeitblickSpacing.space4),
+                      child: saving ? const LinearProgressIndicator() : actions,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

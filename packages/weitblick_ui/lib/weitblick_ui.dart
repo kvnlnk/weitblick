@@ -7,6 +7,7 @@ export 'src/theme.dart';
 export 'src/tokens.g.dart';
 export 'src/widgets/break_progress_bar.dart';
 export 'src/widgets/device_card.dart';
+export 'src/widgets/focus_ring.dart';
 export 'src/widgets/line_icon.dart';
 export 'src/widgets/progress_ring.dart';
 export 'src/widgets/stat_tile.dart';
