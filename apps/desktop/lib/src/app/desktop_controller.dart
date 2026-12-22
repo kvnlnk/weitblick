@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop/src/app/desktop_break_presenter.dart';
+import 'package:weitblick_desktop/src/app/pause_store.dart';
 import 'package:weitblick_desktop/src/app/tray_view.dart';
 import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
 import 'package:weitblick_desktop/src/platform/ports.dart';
@@ -32,6 +33,8 @@ final class DesktopController extends ChangeNotifier {
     this.version = '',
     this._deviceId = 'desktop',
     this._platformBrightness = Brightness.light,
+    this._pauseStore,
+    this._drainStats,
     this._onQuit,
   }) : _clock = clock,
        _today = DayStats(day: _dayOf(clock.now()));
@@ -50,7 +53,16 @@ final class DesktopController extends ChangeNotifier {
   final AutostartPort _autostart;
   final RunnerPort _runner;
   final String _deviceId;
+  final PauseStore? _pauseStore;
+
+  /// Completes once every queued statistics write is on disk.
+  final Future<void> Function()? _drainStats;
   final Future<void> Function()? _onQuit;
+
+  /// Settings and pause writes that [shutdown] waits for.
+  final Set<Future<void>> _writes = {};
+  Future<void>? _shutdown;
+  DateTime? _storedPause;
 
   List<Locale> _systemLocales;
   late Locale _locale;
@@ -129,7 +141,7 @@ final class DesktopController extends ChangeNotifier {
   Brightness _platformBrightness;
   TrayView? _trayView;
   _MenuVariant? _menuVariant;
-  bool _hadCard = false;
+  bool _hadRunningCard = false;
   bool _disposed = false;
 
   /// What the window shows.
@@ -190,7 +202,7 @@ final class DesktopController extends ChangeNotifier {
     try {
       final confirmed = _settings.copyWith(onboardingCompleted: true);
       try {
-        await _settingsRepository.save(confirmed);
+        await _track(_settingsRepository.save(confirmed));
       } on Exception catch (error) {
         debugPrint('Could not save Weitblick settings: $error');
         _saveFailed = true;
@@ -215,6 +227,8 @@ final class DesktopController extends ChangeNotifier {
 
   Future<void> _startReminders() async {
     if (_engine != null) return;
+    _storedPause = await _pauseStore?.load();
+    if (_disposed) return;
     final engine = DefaultBreakEngine(
       source: _source,
       presenter: presenter,
@@ -232,6 +246,7 @@ final class DesktopController extends ChangeNotifier {
       ..add(engine.records.listen((_) => unawaited(refreshToday())))
       ..add(_settingsRepository.watch().listen(_onSettings));
     presenter.card.addListener(_onCard);
+    _restorePause(engine);
     await _source.start();
     if (_disposed) return;
     await _syncAutostart();
@@ -239,7 +254,49 @@ final class DesktopController extends ChangeNotifier {
     await refreshToday();
   }
 
+  /// Continues a stored "Bis morgen aus", or forgets it once it is over.
+  void _restorePause(BreakEngine engine) {
+    final until = _storedPause;
+    if (until == null) return;
+    final now = _clock.now();
+    // Later than tomorrow 04:00 means the clock was wrong when it was stored.
+    final latest = DateTime(now.year, now.month, now.day + 1, 4);
+    if (now.isBefore(until) && !until.isAfter(latest)) {
+      engine.pauseUntilTomorrow();
+      _storePause(engine.current.pausedUntil);
+    } else {
+      _storePause(null);
+    }
+  }
+
+  void _storePause(DateTime? until) {
+    if (_disposed || until == _storedPause) return;
+    _storedPause = until;
+    final store = _pauseStore;
+    if (store == null) return;
+    unawaited(
+      _track(store.save(until))
+          .onError<Object>((error, _) => debugPrint('Could not store the Weitblick pause: $error')),
+    );
+  }
+
+  /// Forgets the stored pause once the engine is no longer paused.
+  void _forgetEndedPause() {
+    if (_engine?.current.phase != EnginePhase.paused) _storePause(null);
+  }
+
+  /// Makes [shutdown] wait for [write]. Errors still reach the caller.
+  Future<void> _track(Future<void> write) {
+    late final Future<void> settled;
+    settled = write.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
+      _writes.remove(settled);
+    });
+    _writes.add(settled);
+    return write;
+  }
+
   void _onState(EngineState state) {
+    _forgetEndedPause();
     unawaited(_updateTray());
     notifyListeners();
   }
@@ -273,8 +330,10 @@ final class DesktopController extends ChangeNotifier {
 
   void _onCard() {
     final card = presenter.card.value;
-    final isNew = card != null && !_hadCard;
-    _hadCard = card != null;
+    // A break may start while the previous card still says "Gut gemacht".
+    final running = card != null && !card.done;
+    final isNew = running && !_hadRunningCard;
+    _hadRunningCard = running;
     if (isNew) {
       if (_settings.sound) unawaited(_runner.beep());
       unawaited(_show(WindowMode.card));
@@ -336,16 +395,30 @@ final class DesktopController extends ChangeNotifier {
   }
 
   /// Starts a break now.
-  void startBreakNow() => _engine?.startBreakNow();
+  void startBreakNow() {
+    _engine?.startBreakNow();
+    _forgetEndedPause();
+  }
 
   /// Switches the reminders off for an hour (the engine pauses counting).
-  void pauseOneHour() => _engine?.pauseFor(pauseLength);
+  void pauseOneHour() {
+    _engine?.pauseFor(pauseLength);
+    _storePause(null);
+  }
 
-  /// Switches the reminders off until 04:00 tomorrow.
-  void pauseUntilTomorrow() => _engine?.pauseUntilTomorrow();
+  /// Switches the reminders off until the next 04:00, also across restarts.
+  void pauseUntilTomorrow() {
+    final engine = _engine;
+    if (engine == null) return;
+    engine.pauseUntilTomorrow();
+    _storePause(engine.current.pausedUntil);
+  }
 
   /// Switches the reminders back on.
-  void resume() => _engine?.resume();
+  void resume() {
+    _engine?.resume();
+    _forgetEndedPause();
+  }
 
   /// Skips the running break (the card's "Überspringen").
   void skip() => presenter.skip();
@@ -355,7 +428,7 @@ final class DesktopController extends ChangeNotifier {
 
   /// Stores [settings]; the engine and the UI pick them up via `watch()`.
   Future<void> updateSettings(WeitblickSettings settings) =>
-      _settingsRepository.save(settings.clamped());
+      _track(_settingsRepository.save(settings.clamped()));
 
   /// Reloads today's statistics.
   Future<void> refreshToday() async {
@@ -366,24 +439,43 @@ final class DesktopController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Stops everything and quits the app.
+  /// Stops everything, waits for pending writes and quits the app.
   Future<void> quit() async {
-    await shutdown();
-    await _onQuit?.call();
+    try {
+      await shutdown();
+    } finally {
+      await _onQuit?.call();
+    }
   }
 
-  /// Stops the engine and the activity source and removes the tray icon.
-  Future<void> shutdown() async {
-    if (_disposed) return;
+  /// Stops the engine and the activity source, removes the tray icon and
+  /// completes once everything is stored. Repeated calls share one shutdown,
+  /// so a second "Beenden" cannot end the process before the last write.
+  Future<void> shutdown() => _shutdown ??= _shutDown();
+
+  Future<void> _shutDown() async {
+    // The event that ended the pause may still be on its way.
+    _forgetEndedPause();
     _disposed = true;
     presenter.card.removeListener(_onCard);
+    // Hands the screen time counted so far to the repository.
     _engine?.dispose();
+    await _finishWrites();
     for (final s in _subscriptions) {
       await s.cancel();
     }
     await _source.stop();
     await _tray.dispose();
     await presenter.dispose();
+  }
+
+  Future<void> _finishWrites() async {
+    try {
+      await _drainStats?.call();
+    } on Exception catch (error) {
+      debugPrint('Could not store the Weitblick statistics: $error');
+    }
+    await Future.wait(_writes.toList());
   }
 
   @override
