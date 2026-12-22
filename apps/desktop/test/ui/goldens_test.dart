@@ -163,6 +163,10 @@ Widget _settings(OwlAssets owl) => SettingsPage(
   settings: const WeitblickSettings(quietHours: [SettingsPage.defaultQuietHours]),
   onChanged: (_) {},
   version: '0.1.0',
-  diagnostics: const ActivityDiagnostics(idleBackend: 'GNOME Mutter', lockBackend: 'logind'),
+  diagnostics: const ActivityDiagnostics(
+    idleBackend: 'GNOME Mutter',
+    lockBackend: 'logind',
+    fullscreenBackend: 'x11',
+  ),
   owlAssets: owl,
 );

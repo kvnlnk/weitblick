@@ -102,10 +102,12 @@
   "aboutPrivacy": "All data stays on this device.",
   "aboutIdleBackend": "Idle detection: {backend}",
   "aboutLockBackend": "Lock detection: {backend}",
+  "aboutFullscreenBackend": "Full-screen detection: {backend}",
   "aboutBackendNone": "not available",
   "aboutTechnicalDetails": "Technical details",
   "aboutIdleMissing": "Weitblick can't tell when you're away from your computer and keeps counting.",
   "aboutLockMissing": "Weitblick can't tell when you lock your screen.",
+  "aboutFullscreenMissing": "Weitblick can't recognize every full-screen app here. Reminders may appear on top of one.",
   "aboutLicenses": "Show licenses",
 
   "welcomeTitle": "Welcome to Weitblick",

@@ -33,6 +33,7 @@ void main() {
               diagnostics: const ActivityDiagnostics(
                 idleBackend: 'GNOME Mutter',
                 lockBackend: null,
+                fullscreenBackend: null,
               ),
               owlAssets: owl,
             ),
@@ -94,12 +95,19 @@ void main() {
     await pumpSettings(tester);
     // Lock detection is missing in this sample: say what that means.
     expect(find.text('Weitblick merkt nicht, wenn du den Bildschirm sperrst.'), findsOneWidget);
+    expect(
+      find.text(
+        'Weitblick erkennt hier nicht jede Vollbild-App. Erinnerungen können darüber erscheinen.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Leerlauf-Erkennung: GNOME Mutter'), findsNothing, reason: 'collapsed');
 
     await tester.tap(find.text('Technische Details'));
     await tester.pumpAndSettle();
     expect(find.text('Leerlauf-Erkennung: GNOME Mutter'), findsOneWidget);
     expect(find.text('Sperr-Erkennung: nicht verfügbar'), findsOneWidget);
+    expect(find.text('Vollbild-Erkennung: nicht verfügbar'), findsOneWidget);
   });
 
   testWidgets('the licenses link starts flush with the text above it', (tester) async {

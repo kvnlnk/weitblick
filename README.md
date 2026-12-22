@@ -64,6 +64,29 @@ sha256sum --check --ignore-missing SHA256SUMS
 - **XWayland** in a Wayland session. Weitblick uses it because Wayland does not let an app place its
   own window in a corner.
 
+### Full-screen apps on GNOME (optional)
+
+**Delay reminders during full-screen apps** („Erinnerung bei Vollbild-Apps verschieben“) holds a
+break back by 10 minutes at most while the focused window is in full screen. In an X11 session this
+works right away. On Wayland, GNOME does not tell apps about other windows, so Weitblick needs a
+small GNOME Shell extension (GNOME 45–50, tested on 50). It answers only yes or no, never
+which app or window it is. Weitblick does not install it for you:
+
+```sh
+git clone --depth 1 https://github.com/kvnlnk/weitblick.git
+gnome-extensions pack weitblick/packaging/gnome-extension/fullscreen@de.weitblick
+gnome-extensions install fullscreen@de.weitblick.shell-extension.zip
+```
+
+Sign out and back in, then turn it on:
+
+```sh
+gnome-extensions enable fullscreen@de.weitblick
+```
+
+**Settings → About Weitblick → Technical details** then shows `gnome-extension` as the full-screen
+detection. To remove it, run `gnome-extensions uninstall fullscreen@de.weitblick`.
+
 ### Remove
 
 Choose **Quit** („Beenden“) in the tray menu, then delete the AppImage and these files:
@@ -93,7 +116,9 @@ rm -rf ~/.local/share/de.weitblick.weitblick   # settings and statistics
 
 ## Known limits
 
-- "Erinnerung bei Vollbild-Apps verschieben" has no effect on Linux yet.
+- Full-screen detection on Wayland is complete only on GNOME with the
+  [extension](#full-screen-apps-on-gnome-optional). Elsewhere on Wayland, Weitblick recognizes
+  only full-screen apps that run through XWayland.
 - KDE Plasma and other desktops are not tested yet.
 
 ## Privacy

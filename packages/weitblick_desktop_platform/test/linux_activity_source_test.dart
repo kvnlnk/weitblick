@@ -33,6 +33,26 @@ final class FakeLockProbe implements LockProbe {
   Future<bool?> isLocked() async => locked;
 }
 
+/// Fullscreen probe whose answer the test sets; `null` means "cannot tell".
+final class FakeFullscreenProbe implements FullscreenProbe {
+  new(this.name, [this.fullscreen]);
+
+  @override
+  final String name;
+  bool? fullscreen;
+  bool fails = false;
+  Completer<bool?>? hanging;
+  int calls = 0;
+
+  @override
+  Future<bool?> isFullscreen() async {
+    calls++;
+    if (fails) throw StateError('broken');
+    final pending = hanging;
+    return pending == null ? fullscreen : await pending.future;
+  }
+}
+
 void main() {
   late FakeClock clock;
   late List<ActivitySample> samples;
@@ -42,10 +62,15 @@ void main() {
     samples = [];
   });
 
-  LinuxActivitySource source({List<IdleProbe>? idle, LockProbe? lock}) {
+  LinuxActivitySource source({
+    List<IdleProbe>? idle,
+    LockProbe? lock,
+    List<FullscreenProbe> fullscreen = const [],
+  }) {
     final s = LinuxActivitySource(
       idleProbes: idle ?? [FakeIdleProbe('mutter', Duration.zero)],
       lockProbe: lock ?? FakeLockProbe(),
+      fullscreenProbes: fullscreen,
       clock: clock,
       ticker: clock,
     );
@@ -112,6 +137,75 @@ void main() {
       await s.start();
       await pumpEventQueue();
       expect(samples.single.state, ActivityState.active);
+    });
+  });
+
+  group('fullscreen', () {
+    test('samples follow the focused window', () async {
+      final probe = FakeFullscreenProbe('extension', true);
+      final s = source(fullscreen: [probe]);
+      await s.start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isTrue);
+      expect(s.diagnostics().fullscreenBackend, 'extension');
+
+      probe.fullscreen = false;
+      await advance(const Duration(seconds: 5));
+      expect(samples.last.fullscreenAppActive, isFalse);
+    });
+
+    test('without an answer nothing is fullscreen', () async {
+      final s = source(fullscreen: [FakeFullscreenProbe('extension'), FakeFullscreenProbe('x11')]);
+      await s.start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isFalse);
+      expect(s.diagnostics().fullscreenBackend, isNull);
+    });
+
+    test('a negative answer of the first backend is final', () async {
+      final x11 = FakeFullscreenProbe('x11', true);
+      final s = source(fullscreen: [FakeFullscreenProbe('extension', false), x11]);
+      await s.start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isFalse);
+      expect(x11.calls, 0);
+    });
+
+    test('falls back and returns once the preferred backend answers again', () async {
+      final extension = FakeFullscreenProbe('extension')..fails = true;
+      final s = source(fullscreen: [extension, FakeFullscreenProbe('x11', true)]);
+      await s.start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isTrue);
+      expect(s.diagnostics().fullscreenBackend, 'x11');
+
+      extension
+        ..fails = false
+        ..fullscreen = false;
+      await advance(const Duration(seconds: 5));
+      expect(samples.last.fullscreenAppActive, isFalse);
+      expect(s.diagnostics().fullscreenBackend, 'extension');
+    });
+
+    test('a hanging backend is skipped and does not pile up queries', () async {
+      final extension = FakeFullscreenProbe('extension')..hanging = Completer();
+      final s = source(fullscreen: [extension, FakeFullscreenProbe('x11', true)]);
+      unawaited(s.start());
+      await advance(const Duration(seconds: 15));
+      expect(samples, hasLength(3));
+      expect(samples.every((e) => e.fullscreenAppActive), isTrue);
+      expect(extension.calls, 1);
+    });
+
+    test('a query still open at stop() yields no sample', () async {
+      final extension = FakeFullscreenProbe('extension')..hanging = Completer();
+      final s = source(fullscreen: [extension]);
+      final started = s.start();
+      await pumpEventQueue();
+      await s.stop();
+      extension.hanging!.complete(true);
+      await started;
+      expect(samples, isEmpty);
     });
   });
 

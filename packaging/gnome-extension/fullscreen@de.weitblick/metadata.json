@@ -1,0 +1,7 @@
+{
+  "uuid": "fullscreen@de.weitblick",
+  "name": "Weitblick Fullscreen",
+  "description": "Tells Weitblick whether the focused window is in fullscreen. Shares only yes or no, never which app or window it is.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/kvnlnk/weitblick"
+}

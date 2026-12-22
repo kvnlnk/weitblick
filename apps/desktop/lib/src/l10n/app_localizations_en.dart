@@ -306,6 +306,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String aboutFullscreenBackend(String backend) {
+    return 'Full-screen detection: $backend';
+  }
+
+  @override
   String get aboutBackendNone => 'not available';
 
   @override
@@ -317,6 +322,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutLockMissing => 'Weitblick can\'t tell when you lock your screen.';
+
+  @override
+  String get aboutFullscreenMissing =>
+      'Weitblick can\'t recognize every full-screen app here. Reminders may appear on top of one.';
 
   @override
   String get aboutLicenses => 'Show licenses';

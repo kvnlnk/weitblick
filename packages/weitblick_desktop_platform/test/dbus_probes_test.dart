@@ -140,6 +140,41 @@ void main() {
     });
   });
 
+  group('GnomeFullscreenProbe', () {
+    Future<void> provideExtension(DBusValue reply) => provide(
+      'org.gnome.Shell',
+      _FakeObject(
+        '/de/weitblick/Fullscreen',
+        interface: 'de.weitblick.Fullscreen',
+        method: 'IsFullscreen',
+        reply: reply,
+      ),
+    );
+
+    for (final fullscreen in [true, false]) {
+      test('passes on the answer $fullscreen of the extension', () async {
+        await provideExtension(DBusBoolean(fullscreen));
+        final probe = GnomeFullscreenProbe(client);
+        expect(probe.name, 'gnome-extension');
+        expect(await probe.isFullscreen(), fullscreen);
+      });
+    }
+
+    test('is unavailable outside GNOME', () async {
+      expect(await GnomeFullscreenProbe(client).isFullscreen(), isNull);
+    });
+
+    test('is unavailable when the shell runs without the extension', () async {
+      await service.requestName('org.gnome.Shell');
+      expect(await GnomeFullscreenProbe(client).isFullscreen(), isNull);
+    });
+
+    test('is unavailable when the reply has the wrong type', () async {
+      await provideExtension(const DBusString('yes'));
+      expect(await GnomeFullscreenProbe(client).isFullscreen(), isNull);
+    });
+  });
+
   group('LogindLockProbe', () {
     Future<void> provideSession(bool locked) => provide(
       'org.freedesktop.login1',

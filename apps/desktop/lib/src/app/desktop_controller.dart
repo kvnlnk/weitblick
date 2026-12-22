@@ -111,7 +111,7 @@ final class DesktopController extends ChangeNotifier {
     _ => _l10n.appTitle,
   };
 
-  /// Which idle and lock backends are in use (for "Über Weitblick").
+  /// Which idle, lock and fullscreen backends are in use (for "Über Weitblick").
   final ActivityDiagnostics Function()? diagnostics;
 
   /// App version (for "Über Weitblick").

@@ -639,6 +639,12 @@ abstract class AppLocalizations {
   /// **'Sperr-Erkennung: {backend}'**
   String aboutLockBackend(String backend);
 
+  /// Which fullscreen backend is in use.
+  ///
+  /// In de, this message translates to:
+  /// **'Vollbild-Erkennung: {backend}'**
+  String aboutFullscreenBackend(String backend);
+
   /// No backend answers.
   ///
   /// In de, this message translates to:
@@ -662,6 +668,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Weitblick merkt nicht, wenn du den Bildschirm sperrst.'**
   String get aboutLockMissing;
+
+  /// Consequence when no fullscreen backend answers.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitblick erkennt hier nicht jede Vollbild-App. Erinnerungen können darüber erscheinen.'**
+  String get aboutFullscreenMissing;
 
   /// Button: show licenses.
   ///

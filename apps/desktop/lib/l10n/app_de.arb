@@ -232,6 +232,11 @@
     "description": "Which lock backend is in use.",
     "placeholders": {"backend": {"type": "String", "example": "logind"}}
   },
+  "aboutFullscreenBackend": "Vollbild-Erkennung: {backend}",
+  "@aboutFullscreenBackend": {
+    "description": "Which fullscreen backend is in use.",
+    "placeholders": {"backend": {"type": "String", "example": "logind"}}
+  },
   "aboutBackendNone": "nicht verfügbar",
   "@aboutBackendNone": {"description": "No backend answers."},
   "aboutTechnicalDetails": "Technische Details",
@@ -240,6 +245,8 @@
   "@aboutIdleMissing": {"description": "Consequence when no idle backend answers."},
   "aboutLockMissing": "Weitblick merkt nicht, wenn du den Bildschirm sperrst.",
   "@aboutLockMissing": {"description": "Consequence when no lock backend answers."},
+  "aboutFullscreenMissing": "Weitblick erkennt hier nicht jede Vollbild-App. Erinnerungen können darüber erscheinen.",
+  "@aboutFullscreenMissing": {"description": "Consequence when no fullscreen backend answers."},
   "aboutLicenses": "Lizenzen anzeigen",
   "@aboutLicenses": {"description": "Button: show licenses."},
 

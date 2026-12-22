@@ -15,3 +15,13 @@ abstract interface class LockProbe {
   /// Whether the screen is locked, or `null` if this backend is not available.
   Future<bool?> isLocked();
 }
+
+/// Tells whether the user is in a fullscreen app.
+abstract interface class FullscreenProbe {
+  /// Short backend name for diagnostics, e.g. `x11`.
+  String get name;
+
+  /// Whether the focused window is in fullscreen, or `null` if this backend
+  /// is not available or cannot tell.
+  Future<bool?> isFullscreen();
+}

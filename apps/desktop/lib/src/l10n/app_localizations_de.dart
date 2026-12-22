@@ -306,6 +306,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String aboutFullscreenBackend(String backend) {
+    return 'Vollbild-Erkennung: $backend';
+  }
+
+  @override
   String get aboutBackendNone => 'nicht verfügbar';
 
   @override
@@ -317,6 +322,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutLockMissing => 'Weitblick merkt nicht, wenn du den Bildschirm sperrst.';
+
+  @override
+  String get aboutFullscreenMissing =>
+      'Weitblick erkennt hier nicht jede Vollbild-App. Erinnerungen können darüber erscheinen.';
 
   @override
   String get aboutLicenses => 'Lizenzen anzeigen';
