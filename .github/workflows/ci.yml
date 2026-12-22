@@ -15,6 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Test release packaging
+        run: |
+          packaging/gnome-extension/build_extension_test.sh
+          packaging/release_notes_test.sh
+
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
