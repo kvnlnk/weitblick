@@ -88,6 +88,32 @@ final class LogindLockProbe implements LockProbe {
   }
 }
 
+/// Fullscreen state from Weitblick's optional GNOME Shell extension
+/// (`packaging/gnome-extension`). GNOME tells apps nothing about native Wayland
+/// windows: `org.gnome.Shell.Introspect.GetWindows` is denied.
+final class GnomeFullscreenProbe implements FullscreenProbe {
+  /// Creates the probe on the session bus.
+  new(this._client);
+
+  final DBusClient _client;
+
+  @override
+  String get name => 'gnome-extension';
+
+  @override
+  Future<bool?> isFullscreen() async {
+    final reply = await _call(
+      _client,
+      destination: 'org.gnome.Shell',
+      path: '/de/weitblick/Fullscreen',
+      interface: 'de.weitblick.Fullscreen',
+      method: 'IsFullscreen',
+      signature: 'b',
+    );
+    return reply?.asBoolean();
+  }
+}
+
 /// Calls a method that returns a single value; `null` on any D-Bus error.
 Future<DBusValue?> _call(
   DBusClient client, {

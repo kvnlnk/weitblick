@@ -169,8 +169,11 @@ final class Harness {
       runner: runner,
       systemLocales: systemLocales,
       version: '0.1.0',
-      diagnostics: () =>
-          const ActivityDiagnostics(idleBackend: 'GNOME Mutter', lockBackend: 'logind'),
+      diagnostics: () => const ActivityDiagnostics(
+        idleBackend: 'GNOME Mutter',
+        lockBackend: 'logind',
+        fullscreenBackend: 'x11',
+      ),
     );
   }
 

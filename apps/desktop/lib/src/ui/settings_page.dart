@@ -38,7 +38,7 @@ class SettingsPage extends StatefulWidget {
   /// App version for "Über Weitblick".
   final String version;
 
-  /// Idle and lock backends for "Über Weitblick", `null` if unknown.
+  /// Idle, lock and fullscreen backends for "Über Weitblick", `null` if unknown.
   final ActivityDiagnostics? diagnostics;
 
   /// Preloaded owl assets (tests); loaded from the bundle if `null`.
@@ -284,12 +284,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(l10n.aboutPrivacy, style: muted),
                 // What a missing backend means for the user, in plain words.
                 if (diagnostics != null &&
-                    (diagnostics.idleBackend == null || diagnostics.lockBackend == null)) ...[
+                    (diagnostics.idleBackend == null ||
+                        diagnostics.lockBackend == null ||
+                        diagnostics.fullscreenBackend == null)) ...[
                   const SizedBox(height: WeitblickSpacing.space2),
                   if (diagnostics.idleBackend == null)
                     Text(l10n.aboutIdleMissing, style: muted.copyWith(color: colors.ink)),
                   if (diagnostics.lockBackend == null)
                     Text(l10n.aboutLockMissing, style: muted.copyWith(color: colors.ink)),
+                  if (diagnostics.fullscreenBackend == null)
+                    Text(l10n.aboutFullscreenMissing, style: muted.copyWith(color: colors.ink)),
                 ],
               ],
             ),
@@ -326,6 +330,7 @@ class _SettingsPageState extends State<SettingsPage> {
           children: [
             Text(l10n.aboutIdleBackend(backend(diagnostics.idleBackend)), style: muted),
             Text(l10n.aboutLockBackend(backend(diagnostics.lockBackend)), style: muted),
+            Text(l10n.aboutFullscreenBackend(backend(diagnostics.fullscreenBackend)), style: muted),
           ],
         )
       else

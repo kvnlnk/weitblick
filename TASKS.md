@@ -273,7 +273,7 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 | --- | --- |
 | 20 Minuten tippen, Karte, Fokus, Statistik | teilweise: Karte unten rechts, "Gut gemacht" und Statistik mit "Pause jetzt" geprüft, Fokus in #9 von Hand; ein echtes Intervall von 20 Minuten fehlt |
 | 6 Minuten weg, Intervall startet neu | nur per Test; Leerlauf-Erkennung läuft (Mutter, logind) |
-| Vollbild verschiebt höchstens 10 Minuten | fehlt: unter Linux gibt es noch keine Vollbild-Erkennung |
+| Vollbild verschiebt höchstens 10 Minuten | nur per Test; Vollbild-Erkennung in einer verschachtelten GNOME-Sitzung geprüft (Erweiterung für Wayland, XWayland), ein echtes Intervall mit Video fehlt |
 | Nie zweimal dieselbe Animation | geprüft: 33 Pausen hintereinander ohne Wiederholung |
 | "Bewegung reduzieren" | nur per Test |
 | Ruhezeiten und "Bis morgen aus" | nur per Test |

@@ -1,4 +1,4 @@
-// Prints idle and lock samples of the running Linux session every 5 seconds.
+// Prints idle, lock and fullscreen samples of the running Linux session every 5 seconds.
 //
 //   dart run example/main.dart [seconds]
 
@@ -17,10 +17,14 @@ Future<void> main(List<String> args) async {
       final d = source.diagnostics();
       print('idle backend: ${d.idleBackend ?? 'none (always active)'}');
       print('lock backend: ${d.lockBackend ?? 'none'}');
+      print('fullscreen backend: ${d.fullscreenBackend ?? 'none'}');
       first = false;
     }
     final time = s.at.toIso8601String().substring(11, 19);
-    print('$time  ${s.state.name.padRight(6)}  idle ${s.idleFor.inMilliseconds / 1000} s');
+    print(
+      '$time  ${s.state.name.padRight(6)}  idle ${s.idleFor.inMilliseconds / 1000} s'
+      '${s.fullscreenAppActive ? '  fullscreen' : ''}',
+    );
   });
   await source.start();
   await Future<void>.delayed(Duration(seconds: seconds));

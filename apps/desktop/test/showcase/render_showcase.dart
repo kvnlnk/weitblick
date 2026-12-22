@@ -183,6 +183,7 @@ Widget _windows(OwlAssets owl, Map<String, ui.Image> trayIcons, Brightness brigh
           diagnostics: const ActivityDiagnostics(
             idleBackend: 'GNOME Mutter',
             lockBackend: 'logind',
+            fullscreenBackend: 'x11',
           ),
           owlAssets: owl,
         ),
