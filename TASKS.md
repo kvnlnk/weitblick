@@ -27,7 +27,9 @@ Ein Branch und ein PR pro Task. Tasks ohne gegenseitige Abhängigkeit (siehe "Ab
 | A7 | T07 Desktop-App | **nur Linux**: Screenshots nur Linux, Fokus-Check nur GNOME und KDE; Windows-Screenshots und -Fokus-Check in Phase B. Wayland siehe Hinweis unten |
 | A8 | T10 Release | nur Linux: Workflow baut AppImage (optional `.deb`) bei Tag `v*`; Abnahme: Test-Tag erzeugt ein Release mit AppImage, AppImage startet auf Ubuntu 24.04. Windows/Android-Artefakte in Phase B/C |
 
-**Phase B: Windows.** T04-Windows-Backend, T07 für Windows (`flutter create --platforms=windows`), T10 Installer.
+**Stand Phase A (22.12.2026):** A1 bis A8 sind gemergt, dazu kamen Englisch, das Willkommensfenster (D5) und die Vollbild-Erkennung. Veröffentlicht sind die Vorabversionen `v0.1.0-rc.1` und `v0.1.0-rc.2`; `v0.1.0` ist in Vorbereitung (AppImages, GNOME-Erweiterung als ZIP, `SHA256SUMS`; Einleitung der Release Notes in `docs/releases/v0.1.0.md`). Ein `.deb` gibt es nicht. Offene Prüfungen stehen in Abschnitt 4. Die Haken in den Tasks bleiben unverändert, weil sie auch spätere Plattformen betreffen.
+
+**Phase B: Windows** (in Arbeit, PR #20). T04-Windows-Backend, T07 für Windows (`flutter create --platforms=windows`), T10 Installer.
 
 **Phase C: Android.** T05-Android, T08 für Android, T10 APK/AAB.
 
@@ -35,7 +37,7 @@ Ein Branch und ein PR pro Task. Tasks ohne gegenseitige Abhängigkeit (siehe "Ab
 
 **Phase E: Kopplung (T09).** Erst wenn Kevin es sagt.
 
-**Wayland-Hinweis (A7):** Unter Wayland darf eine App ihr Fenster weder selbst positionieren noch "immer oben" halten. Plan: Desktop-App unter XWayland starten (`GDK_BACKEND=x11` im Starter bzw. `.desktop`-Eintrag), damit Karte unten rechts und Popover am Tray funktionieren. Rückfall: normale Systembenachrichtigung. Im PR dokumentieren, was unter GNOME/KDE Wayland tatsächlich geht.
+**Wayland-Hinweis (A7):** Unter Wayland darf eine App ihr Fenster weder selbst positionieren noch "immer oben" halten. Plan: Desktop-App unter XWayland starten (`GDK_BACKEND=x11` im Starter bzw. `.desktop`-Eintrag), damit Karte unten rechts und Popover am Tray funktionieren. Rückfall: normale Systembenachrichtigung. Im PR dokumentieren, was unter GNOME/KDE Wayland tatsächlich geht. **Umgesetzt:** Der Runner setzt `GDK_BACKEND=x11` selbst; unter GNOME Wayland geprüft (#9), KDE offen. Den Rückfall auf eine Systembenachrichtigung gibt es noch nicht.
 
 ---
 
@@ -62,7 +64,7 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 - **Branch:** `feat/t00-setup`
 - **Besitzt:** alles auf oberster Ebene, `.github/`, Paket-Gerüste, `packages/weitblick_core/lib/src/contracts/`, `packages/weitblick_core/lib/testing.dart`
 - **Umfang:**
-  - GitHub-Repo `kvnlnk/weitblick` (privat, existiert). Claude-PR-Review-Workflows wie im website-Repo.
+  - GitHub-Repo `kvnlnk/weitblick` (anfangs privat, inzwischen öffentlich, MIT-Lizenz). Claude-PR-Review-Workflows wie im website-Repo.
   - Monorepo mit melos und Dart Pub Workspaces, Struktur wie in `CLAUDE.md`. Flutter-Version pinnen (aktuelle stabile, in `.fvmrc` und in der CI).
   - Leere Pakete und Apps anlegen: in Phase A nur `weitblick_core`, `weitblick_ui`, `weitblick_desktop_platform` und `apps/desktop` (`--platforms=linux`, Org `de.weitblick`). Windows, Handy und Sync kommen in ihrer Phase dazu.
   - Strenge Lints (`very_good_analysis` oder `flutter_lints` plus strenge Regeln), Format 100 Zeichen.
@@ -142,6 +144,7 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 - **Umfang:**
   - Windows über `dart:ffi` und Paket `win32`: Leerlauf mit `GetLastInputInfo`, gesperrt wenn `OpenInputDesktop` fehlschlägt, Vollbild über `SHQueryUserNotificationState` (Busy, D3D-Vollbild, Präsentationsmodus).
   - Linux, in dieser Reihenfolge versuchen und das erste Funktionierende nehmen: GNOME `org.gnome.Mutter.IdleMonitor` (`GetIdletime`), `org.freedesktop.ScreenSaver.GetSessionIdleTime` (KDE), X11 `XScreenSaverQueryInfo` über `libXss.so.1`. Sperre über logind (`LockedHint` der Session) per D-Bus. Kein Backend gefunden: immer `active`, aber Sperre weiter auswerten, und `diagnostics` meldet das.
+  - Linux-Vollbild (ergänzt mit #23): zuerst die optionale GNOME-Erweiterung `fullscreen@de.weitblick` (`packaging/gnome-extension/`, antwortet nur ja oder nein), dann X11/XWayland über XCB. Ohne Antwort gilt nichts als Vollbild.
   - Abfrage alle 5 s, Änderungen sofort senden. Kein Polling, wenn `stop()`.
   - `diagnostics()` liefert, welches Backend aktiv ist (für die Einstellungen "Über").
 - **Abnahme:**
@@ -193,7 +196,7 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
   - Einstellungen D4 mit allen Feldern, Abschnitt "Handy koppeln" sichtbar mit Hinweis "kommt bald" (Phase 2).
   - Einzelinstanz, Autostart (Standard an, abschaltbar), Theme folgt dem System.
   - Engine, `DesktopActivitySource`, Speicher aus T06, Picker aus T03 zusammenstecken. Statistik-Kacheln im Popover.
-  - Texte über ARB, Deutsch.
+  - Texte über ARB, Deutsch und Englisch (Englisch, Sprachwahl und Willkommensfenster kamen mit #21).
 - **Abnahme:**
   - [ ] Widget-Tests für Popover und Karte in allen Zuständen (mit Fakes)
   - [ ] Integrationstest mit `FakeClock`: Intervall läuft ab, Karte erscheint, Überspringen und Snooze funktionieren
@@ -267,15 +270,18 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 - [ ] Dunkles Theme überall lesbar
 - [ ] Keine Netzwerkanfragen im MVP (z. B. mit Proxy oder Firewall-Log geprüft)
 
-**Stand Linux (17.12.2026, Ubuntu 26.04 arm64, GNOME 50.1).** Die Haken oben bleiben offen, bis ein Punkt auf allen Plattformen geprüft ist.
+**Stand Linux (22.12.2026, Ubuntu 26.04, GNOME 50.1, Wayland; Prüfungen vom 17.12. auf arm64, vom 22.12. auf x86_64).** Die Haken oben bleiben offen, bis ein Punkt auf allen Plattformen geprüft ist.
 
 | Punkt | Stand |
 | --- | --- |
 | 20 Minuten tippen, Karte, Fokus, Statistik | teilweise: Karte unten rechts, "Gut gemacht" und Statistik mit "Pause jetzt" geprüft, Fokus in #9 von Hand; ein echtes Intervall von 20 Minuten fehlt |
 | 6 Minuten weg, Intervall startet neu | nur per Test; Leerlauf-Erkennung läuft (Mutter, logind) |
-| Vollbild verschiebt höchstens 10 Minuten | nur per Test; Vollbild-Erkennung in einer verschachtelten GNOME-Sitzung geprüft (Erweiterung für Wayland, XWayland), ein echtes Intervall mit Video fehlt |
+| Vollbild verschiebt höchstens 10 Minuten | teilweise: nach einem Neustart war die GNOME-Erweiterung aktiv, und das AppImage bekam für ein natives Wayland-Fenster im Fokus nacheinander "nein, ja, nein" (22.12.); das Verschieben selbst nur per Test, ein echtes Intervall mit Video fehlt |
+| Autostart mit Tray nach Neustart | geprüft (22.12.) |
 | Nie zweimal dieselbe Animation | geprüft: 33 Pausen hintereinander ohne Wiederholung |
 | "Bewegung reduzieren" | nur per Test |
 | Ruhezeiten und "Bis morgen aus" | nur per Test |
 | Dunkles Theme lesbar | geprüft: Popover, Karte, oberer Teil der Einstellungen |
 | Keine Netzwerkanfragen | kein Netzwerkcode in App und Paketen, keine offene Verbindung bei laufender App; kein Proxy- oder Firewall-Log |
+
+Auf keinem echten Desktop geprüft: KDE Plasma, eine X11-Sitzung, GNOME 45 bis 49.
