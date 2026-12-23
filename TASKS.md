@@ -27,7 +27,7 @@ Ein Branch und ein PR pro Task. Tasks ohne gegenseitige Abhängigkeit (siehe "Ab
 | A7 | T07 Desktop-App | **nur Linux**: Screenshots nur Linux, Fokus-Check nur GNOME und KDE; Windows-Screenshots und -Fokus-Check in Phase B. Wayland siehe Hinweis unten |
 | A8 | T10 Release | nur Linux: Workflow baut AppImage (optional `.deb`) bei Tag `v*`; Abnahme: Test-Tag erzeugt ein Release mit AppImage, AppImage startet auf Ubuntu 24.04. Windows/Android-Artefakte in Phase B/C |
 
-**Stand Phase A (22.12.2026):** A1 bis A8 sind gemergt, dazu kamen Englisch, das Willkommensfenster (D5) und die Vollbild-Erkennung. Veröffentlicht sind die Vorabversionen `v0.1.0-rc.1` und `v0.1.0-rc.2`; `v0.1.0` ist in Vorbereitung (AppImages, GNOME-Erweiterung als ZIP, `SHA256SUMS`; Einleitung der Release Notes in `docs/releases/v0.1.0.md`). Ein `.deb` gibt es nicht. Beide AppImages brauchen glibc ab 2.38. Offene Prüfungen stehen in Abschnitt 4. Die Haken in den Tasks bleiben unverändert, weil sie auch spätere Plattformen betreffen.
+**Stand Phase A (23.12.2026):** A1 bis A8 sind gemergt, dazu kamen Englisch, das Willkommensfenster (D5) und die Vollbild-Erkennung. Auf die Vorabversionen `v0.1.0-rc.1` bis `v0.1.0-rc.3` folgt das erste stabile Release `v0.1.0` (AppImages, GNOME-Erweiterung als ZIP, `SHA256SUMS`; Einleitung der Release Notes in `docs/releases/v0.1.0.md`). Ein `.deb` gibt es nicht. Beide AppImages brauchen glibc ab 2.38. Offene Prüfungen stehen in Abschnitt 4. Die Haken in den Tasks bleiben unverändert, weil sie auch spätere Plattformen betreffen.
 
 **Phase B: Windows** (in Arbeit, PR #20). T04-Windows-Backend, T07 für Windows (`flutter create --platforms=windows`), T10 Installer.
 
@@ -288,4 +288,12 @@ Fakes: `FakeClock`, `FakeActivitySource`, `InMemoryStatsRepository`, `InMemorySe
 
 **Releaseprüfung (22.12.2026, `main` 68be856, x86_64):** kein Absturz, aber Korrekturen vor dem stabilen Tag nötig. Sie entstehen auf `fix/linux-release-qa` (Leerlauf und "Pause jetzt", Speichern beim Beenden, "Bis morgen aus" über Neustarts, Tastaturfokus und Reglernamen, Autostart-Pfade, Dokumentation). Die Tabelle beschreibt den Stand vor diesen Korrekturen, außer beim Autostart-Pfad. Danach braucht es einen neuen Release Candidate und eine erneute Prüfung.
 
-Nicht geprüft: KDE Plasma, eine native X11-Sitzung, GNOME 45 bis 49, das AppImage der Releaseprüfung auf arm64 (nur statisch), echter Sperrbildschirm und Suspend, mehrere Monitore, Skalierung, Ton, Orca, Langzeitbetrieb.
+**Prüfung von `v0.1.0-rc.3` (23.12.2026, veröffentlichtes AppImage, x86_64, GNOME 50.1 auf Wayland):** bestanden, die Korrekturen sind enthalten. Geprüft in eigenen Headless-Sitzungen mit echten Wartezeiten und synthetischen Eingaben. Das ergänzt die Tabelle:
+
+- Echtes Intervall von 20 Minuten: Karte erscheint, Fokus bleibt im Texteditor, "Gut gemacht", Statistik +1.
+- Nach 10 Minuten Arbeit 6 Minuten weg: Intervall startet neu, keine Karte. "Pause jetzt" direkt nach dem Leerlauf läuft volle 20 Sekunden.
+- Vollbild mit GTK-Fenster und mit laufendem GStreamer-Video (über XWayland): Karte erst nach Vollbildende. Bleibt das Vollbild, kommt sie nach 10 Minuten Aufschub.
+- "1 Stunde aus" mit Fortsetzen, "Bis morgen aus" über einen Neustart und Ruhezeiten funktionieren.
+- "Bewegung reduzieren" wirkt mit laufendem Desktop-Portal. Ohne Portal animiert die Eule trotz der Systemeinstellung (Folgearbeit).
+
+Nicht geprüft: KDE Plasma, eine native X11-Sitzung, GNOME 45 bis 49, das AppImage der Releaseprüfung auf arm64 (nur statisch), echter Sperrbildschirm und Suspend (auch nicht mit `v0.1.0-rc.3`), mehrere Monitore, Skalierung, Ton, Orca, Langzeitbetrieb.
