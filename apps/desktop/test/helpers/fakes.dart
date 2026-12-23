@@ -20,6 +20,20 @@ final class FakeTray implements TrayPort {
   @override
   final bool isSupported;
 
+  @override
+  int iconSize = 24;
+
+  @override
+  Brightness? panelBrightness;
+
+  final _clicks = StreamController<void>.broadcast(sync: true);
+
+  @override
+  Stream<void> get clicks => _clicks.stream;
+
+  /// Simulates a click on the icon itself.
+  void clickIcon() => _clicks.add(null);
+
   /// Simulates a tray implementation that fails to create the icon.
   bool fail = false;
 

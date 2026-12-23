@@ -29,7 +29,7 @@ Ein Branch und ein PR pro Task. Tasks ohne gegenseitige Abhängigkeit (siehe "Ab
 
 **Stand Phase A (23.12.2026):** A1 bis A8 sind gemergt, dazu kamen Englisch, das Willkommensfenster (D5) und die Vollbild-Erkennung. Auf die Vorabversionen `v0.1.0-rc.1` bis `v0.1.0-rc.3` folgt das erste stabile Release `v0.1.0` (AppImages, GNOME-Erweiterung als ZIP, `SHA256SUMS`; Einleitung der Release Notes in `docs/releases/v0.1.0.md`). Ein `.deb` gibt es nicht. Beide AppImages brauchen glibc ab 2.38. Offene Prüfungen stehen in Abschnitt 4. Die Haken in den Tasks bleiben unverändert, weil sie auch spätere Plattformen betreffen.
 
-**Phase B: Windows** (in Arbeit, PR #20). T04-Windows-Backend, T07 für Windows (`flutter create --platforms=windows`), T10 Installer.
+**Phase B: Windows** (Code gemergt mit PR #20, noch kein Release; Willkommensfenster und Zusammenführung mit dem Linux-Stand nur in CI gebaut, nicht auf echtem Windows geprüft). T04-Windows-Backend, T07 für Windows (`flutter create --platforms=windows`), T10 Installer.
 
 **Phase C: Android.** T05-Android, T08 für Android, T10 APK/AAB.
 

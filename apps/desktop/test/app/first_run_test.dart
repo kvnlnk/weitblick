@@ -65,6 +65,15 @@ void main() {
     expect(h.settingsRepository.current.onboardingCompleted, isFalse);
   });
 
+  test('the installer can end the app during setup', () async {
+    final h = Harness(settings: const WeitblickSettings());
+    await h.start();
+    h.runner.emit(RunnerEvent.quitRequested);
+    await h.settle();
+    expect(h.tray.disposed, isTrue);
+    expect(h.settingsRepository.current.onboardingCompleted, isFalse);
+  });
+
   test('autostart failure does not block reminders or start a second engine', () async {
     final h = Harness(settings: const WeitblickSettings());
     h.autostart.fail = true;

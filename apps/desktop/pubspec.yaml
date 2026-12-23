@@ -23,6 +23,7 @@ dependencies:
   weitblick_core: any
   weitblick_desktop_platform: any
   weitblick_ui: any
+  win32_registry: ^2.1.0
   window_manager: ^0.7.2
 
 dev_dependencies:

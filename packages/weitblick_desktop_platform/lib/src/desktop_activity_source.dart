@@ -5,10 +5,11 @@ import 'package:dbus/dbus.dart';
 import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop_platform/src/dbus_probes.dart';
 import 'package:weitblick_desktop_platform/src/probes.dart';
+import 'package:weitblick_desktop_platform/src/windows_probes.dart';
 import 'package:weitblick_desktop_platform/src/x11_fullscreen_probe.dart';
 import 'package:weitblick_desktop_platform/src/x11_idle_probe.dart';
 
-/// Which backends a [LinuxActivitySource] currently uses (for "About").
+/// Which backends a [DesktopActivitySource] currently uses (for "About").
 final class ActivityDiagnostics {
   /// Creates diagnostics.
   const new({
@@ -29,8 +30,9 @@ final class ActivityDiagnostics {
   final String? fullscreenBackend;
 }
 
-/// [ActivitySource] for Linux desktops, polling idle, lock and fullscreen probes.
-final class LinuxActivitySource implements ActivitySource {
+/// [ActivitySource] for Linux and Windows desktops, polling idle, lock and
+/// fullscreen probes.
+final class DesktopActivitySource implements ActivitySource {
   /// Creates the source. [_idleProbes] and [_fullscreenProbes] are tried in
   /// order; the first one that answers is used. `closers` release the probes' connections on [close].
   new({
@@ -43,18 +45,34 @@ final class LinuxActivitySource implements ActivitySource {
     this._closers = const [],
   });
 
+  /// The source for the session the app runs in, on Windows or Linux. Call
+  /// [close] when done.
+  factory forSession() => Platform.isWindows
+      ? DesktopActivitySource.forWindowsSession()
+      : DesktopActivitySource.forLinuxSession();
+
+  /// The source for the running Windows session: last input, session lock and
+  /// fullscreen state, all from Win32 calls that answer at once.
+  factory forWindowsSession() => DesktopActivitySource(
+    idleProbes: [WindowsIdleProbe()],
+    lockProbe: WindowsLockProbe(),
+    fullscreenProbes: [WindowsFullscreenProbe()],
+    clock: const SystemClock(),
+    ticker: const TimerTicker(),
+  );
+
   /// The source for the running Linux session: GNOME Mutter, then the
   /// freedesktop screen saver (KDE), then X11 (only in an X11 session); lock
   /// state from logind; fullscreen from the optional GNOME extension, then the
   /// X11 window manager. Call [close] when done.
-  factory forSession({Map<String, String>? environment}) {
+  factory forLinuxSession({Map<String, String>? environment}) {
     final env = environment ?? Platform.environment;
     final session = DBusClient.session();
     final system = DBusClient.system();
     final isX11 = isX11Session(env);
     final x11 = isX11 ? X11IdleProbe() : null;
     final x11Fullscreen = X11FullscreenProbe(seesAllWindows: isX11, display: env['DISPLAY']);
-    return LinuxActivitySource(
+    return DesktopActivitySource(
       idleProbes: [
         MutterIdleProbe(session),
         ScreenSaverIdleProbe(session, replyInMilliseconds: ScreenSaverIdleProbe.isKdeSession(env)),
@@ -87,7 +105,7 @@ final class LinuxActivitySource implements ActivitySource {
   bool get _closed => _closing != null;
 
   /// Stops polling for good, completes [samples] and closes the D-Bus and X11
-  /// connections of [LinuxActivitySource.forSession]. Every closer runs even if
+  /// connections of [DesktopActivitySource.forLinuxSession]. Every closer runs even if
   /// an earlier one throws; the first error is rethrown afterwards. Later calls
   /// return the same future, so they also wait for the teardown and see its error.
   Future<void> close() => _closing ??= _close();
@@ -136,7 +154,7 @@ final class LinuxActivitySource implements ActivitySource {
 
   @override
   Future<void> start() async {
-    if (_closed) throw StateError('LinuxActivitySource is closed');
+    if (_closed) throw StateError('DesktopActivitySource is closed');
     if (_poll != null) return;
     final generation = ++_generation;
     _poll = _ticker.periodic(pollInterval, _onTick);

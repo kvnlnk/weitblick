@@ -12,6 +12,7 @@ import 'package:weitblick_desktop/src/platform/autostart.dart';
 import 'package:weitblick_desktop/src/platform/native_tray.dart';
 import 'package:weitblick_desktop/src/platform/native_window.dart';
 import 'package:weitblick_desktop/src/platform/runner_channel.dart';
+import 'package:weitblick_desktop/src/platform/windows_window.dart';
 import 'package:weitblick_desktop/src/ui/desktop_app.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
@@ -22,7 +23,11 @@ Future<void> main() async {
   registerWeitblickFontLicenses();
 
   final runner = MethodChannelRunner();
-  final window = NativeWindowPort.current(runner);
+  // Only Linux panels announce themselves on D-Bus; Windows always has a notification area.
+  final tray = NativeTray(hasWatcher: Platform.isWindows || await hasTrayWatcher());
+  final window = Platform.isWindows
+      ? WindowsWindowPort(runner, trayBounds: () => tray.bounds)
+      : NativeWindowPort.current(runner);
   if (window == null) throw StateError('nativeapi does not see the Flutter window');
 
   final directory = await getApplicationSupportDirectory();
@@ -30,7 +35,7 @@ Future<void> main() async {
     directory,
     log: (message) => debugPrint('weitblick storage: $message'),
   );
-  final source = LinuxActivitySource.forSession();
+  final source = DesktopActivitySource.forSession();
   final owl = await OwlAssets.load();
   final info = await PackageInfo.fromPlatform();
 
@@ -41,10 +46,14 @@ Future<void> main() async {
     picker: WeightedOwlPicker.fromSet(owl.animations),
     clock: const SystemClock(),
     ticker: const TimerTicker(),
-    tray: NativeTray(hasWatcher: await hasTrayWatcher()),
+    tray: tray,
     window: window,
     // Debug runs from a checkout must not register the build folder with the session.
-    autostart: kReleaseMode ? LaunchAtStartupAutostart() : InertAutostart(),
+    autostart: !kReleaseMode
+        ? InertAutostart()
+        : Platform.isWindows
+        ? WindowsAutostart()
+        : LaunchAtStartupAutostart(),
     runner: runner,
     systemLocales: WidgetsBinding.instance.platformDispatcher.locales,
     diagnostics: source.diagnostics,

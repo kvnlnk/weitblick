@@ -1,4 +1,4 @@
-// Prints idle, lock and fullscreen samples of the running Linux session every 5 seconds.
+// Prints idle, lock and fullscreen samples of the running session every 5 seconds.
 //
 //   dart run example/main.dart [seconds]
 
@@ -10,7 +10,7 @@ import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 
 Future<void> main(List<String> args) async {
   final seconds = args.isEmpty ? 30 : int.parse(args.first);
-  final source = LinuxActivitySource.forSession();
+  final source = DesktopActivitySource.forSession();
   var first = true;
   source.samples.listen((s) {
     if (first) {

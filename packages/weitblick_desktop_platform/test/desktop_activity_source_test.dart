@@ -62,12 +62,12 @@ void main() {
     samples = [];
   });
 
-  LinuxActivitySource source({
+  DesktopActivitySource source({
     List<IdleProbe>? idle,
     LockProbe? lock,
     List<FullscreenProbe> fullscreen = const [],
   }) {
-    final s = LinuxActivitySource(
+    final s = DesktopActivitySource(
       idleProbes: idle ?? [FakeIdleProbe('mutter', Duration.zero)],
       lockProbe: lock ?? FakeLockProbe(),
       fullscreenProbes: fullscreen,
@@ -287,7 +287,7 @@ void main() {
   group('close', () {
     test('runs every closer even if one throws, then rethrows', () async {
       final closed = <String>[];
-      final s = LinuxActivitySource(
+      final s = DesktopActivitySource(
         idleProbes: [FakeIdleProbe('mutter', Duration.zero)],
         lockProbe: FakeLockProbe(),
         clock: clock,
@@ -304,7 +304,7 @@ void main() {
 
     test('a concurrent close waits for the first one and sees its error', () async {
       final release = Completer<void>();
-      final s = LinuxActivitySource(
+      final s = DesktopActivitySource(
         idleProbes: [FakeIdleProbe('mutter', Duration.zero)],
         lockProbe: FakeLockProbe(),
         clock: clock,
@@ -342,23 +342,23 @@ void main() {
   group('X11 fallback', () {
     test('is only used in real X11 sessions, never under Wayland', () {
       expect(
-        LinuxActivitySource.isX11Session({'XDG_SESSION_TYPE': 'x11', 'DISPLAY': ':0'}),
+        DesktopActivitySource.isX11Session({'XDG_SESSION_TYPE': 'x11', 'DISPLAY': ':0'}),
         isTrue,
       );
       expect(
-        LinuxActivitySource.isX11Session({
+        DesktopActivitySource.isX11Session({
           'XDG_SESSION_TYPE': 'wayland',
           'DISPLAY': ':0',
           'WAYLAND_DISPLAY': 'wayland-0',
         }),
         isFalse,
       );
-      expect(LinuxActivitySource.isX11Session({'DISPLAY': ':0'}), isTrue);
+      expect(DesktopActivitySource.isX11Session({'DISPLAY': ':0'}), isTrue);
       expect(
-        LinuxActivitySource.isX11Session({'DISPLAY': ':0', 'WAYLAND_DISPLAY': 'wayland-0'}),
+        DesktopActivitySource.isX11Session({'DISPLAY': ':0', 'WAYLAND_DISPLAY': 'wayland-0'}),
         isFalse,
       );
-      expect(LinuxActivitySource.isX11Session({}), isFalse);
+      expect(DesktopActivitySource.isX11Session({}), isFalse);
     });
   });
 

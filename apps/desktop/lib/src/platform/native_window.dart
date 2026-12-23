@@ -10,7 +10,7 @@ import 'package:weitblick_desktop/src/platform/window_placement.dart';
 import 'package:weitblick_desktop/src/ui/window_sizes.dart';
 import 'package:window_manager/window_manager.dart';
 
-/// [WindowPort] on `window_manager` and `screen_retriever` (both nativeapi)
+/// [WindowPort] for Linux on `window_manager` and `screen_retriever` (both nativeapi)
 /// plus the runner channel for the frame.
 ///
 /// On Linux the app runs under X11/XWayland (`GDK_BACKEND=x11`, set in
@@ -155,7 +155,7 @@ final class NativeWindowPort implements WindowPort {
   /// Bounds of a window of [size] in [mode] on the primary display, and the
   /// panel edge the popover is attached to.
   (Rect, PanelEdge) _place(WindowMode mode, Size size) {
-    final (display, work) = _primaryDisplay();
+    final (display, work) = primaryDisplay();
     switch (mode) {
       case WindowMode.popover || WindowMode.hidden:
         final placement = WindowPlacement.popover(size, display, work, fallback: _fallbackEdge);
@@ -176,7 +176,8 @@ final class NativeWindowPort implements WindowPort {
     _window.hide();
   }
 
-  static (Rect display, Rect work) _primaryDisplay() {
+  /// Bounds and work area of the primary display, in logical pixels.
+  static (Rect display, Rect work) primaryDisplay() {
     final primary = DisplayManager.instance.getPrimary() ?? DisplayManager.instance.getAll().first;
     final display = primary.position.toOffset() & primary.size.toSize();
     final work = primary.workArea.toRect();

@@ -59,6 +59,17 @@ abstract interface class TrayPort {
   /// AppIndicator extension).
   bool get isSupported;
 
+  /// Edge length in pixels of the icons this tray wants, one of 16, 24 and 32.
+  int get iconSize;
+
+  /// Brightness of the panel the icon sits on, or `null` if it follows the
+  /// system (on Windows the taskbar has a setting of its own).
+  Brightness? get panelBrightness;
+
+  /// Clicks on the icon itself (broadcast). Linux panels do not report them,
+  /// they open the menu.
+  Stream<void> get clicks;
+
   /// Shows the icon from the asset [iconAsset] with [tooltip].
   Future<void> update({required String iconAsset, required String tooltip});
 
@@ -110,9 +121,14 @@ enum RunnerEvent {
 
   /// The window lost the keyboard focus.
   focusLost,
+
+  /// The app was started with `--quit` (the Windows installer, before it
+  /// replaces or removes the files); the running instance should end.
+  quitRequested,
 }
 
-/// The native Linux runner (`linux/runner/my_application.cc`).
+/// The native runner (`linux/runner/my_application.cc`,
+/// `windows/runner/flutter_window.cpp`).
 abstract interface class RunnerPort {
   /// Events from the runner (broadcast).
   Stream<RunnerEvent> get events;

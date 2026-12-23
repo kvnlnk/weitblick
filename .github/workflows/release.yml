@@ -1,7 +1,8 @@
 name: Release
 
-# A pushed tag `v*` builds the Linux AppImages (x86_64 and aarch64) and the optional
-# GNOME Shell extension, and publishes a GitHub Release with them.
+# A pushed tag `v*` builds the Linux AppImages (x86_64 and aarch64), the Windows installer
+# and ZIP archive (x64) and the optional GNOME Shell extension, and publishes a GitHub
+# Release with them.
 # A tag with a pre-release suffix (`v0.1.0-rc.1`) becomes a pre-release.
 # `workflow_dispatch` is a dry run: it builds the same files and uploads them as
 # workflow artifacts, but creates no release.
@@ -18,18 +19,8 @@ concurrency:
 permissions: {}
 
 jobs:
-  build-linux:
-    name: build-linux (${{ matrix.arch }})
-    strategy:
-      matrix:
-        include:
-          - arch: x86_64
-            flutter_arch: x64
-            runner: ubuntu-24.04
-          - arch: aarch64
-            flutter_arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
+  version:
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -57,6 +48,24 @@ jobs:
             version="$app_version-dev.$(git rev-parse --short HEAD)"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build-linux:
+    name: build-linux (${{ matrix.arch }})
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            flutter_arch: x64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            flutter_arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Install Linux build dependencies
         run: |
@@ -98,7 +107,7 @@ jobs:
 
       - name: Package AppImage
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
           ARCH: ${{ matrix.arch }}
           FLUTTER_ARCH: ${{ matrix.flutter_arch }}
         run: |
@@ -111,7 +120,7 @@ jobs:
 
       - name: Smoke-test AppImage contents
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
           ARCH: ${{ matrix.arch }}
         working-directory: dist
         run: |
@@ -123,10 +132,80 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: weitblick-linux-${{ steps.version.outputs.version }}-${{ matrix.arch }}
+          name: weitblick-linux-${{ needs.version.outputs.version }}-${{ matrix.arch }}
           path: |
             dist/*.AppImage
             dist/SHA256SUMS-*
+          if-no-files-found: error
+          retention-days: 14
+
+  build-windows:
+    needs: version
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # The runner image has no unzip, which flutter-action needs to unpack the SDK.
+      - name: Provide unzip
+        shell: pwsh
+        run: |
+          choco install unzip --version 6.0 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco failed with exit code $LASTEXITCODE" }
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Bootstrap
+        shell: bash
+        run: |
+          dart pub global activate melos 8.10.1
+          dart pub global run melos bootstrap
+
+      - name: Build Windows release
+        working-directory: apps/desktop
+        run: flutter build windows --release
+
+      - name: Package installer and ZIP
+        shell: pwsh
+        run: |
+          packaging/windows/build_installer.ps1 `
+            -Bundle apps/desktop/build/windows/x64/runner/Release `
+            -Version $env:VERSION -OutputDir dist
+
+      - name: Checksums
+        shell: bash
+        working-directory: dist
+        run: sha256sum -- *.exe *.zip | tee SHA256SUMS-windows
+
+      # Also proves that the app starts: --quit only succeeds if it ended a running one.
+      - name: Smoke-test installer
+        shell: pwsh
+        run: |
+          $setup = "dist/Weitblick-$env:VERSION-windows-x64-setup.exe"
+          $app = "$env:LOCALAPPDATA/Programs/Weitblick/weitblick.exe"
+          $install = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -PassThru
+          $install.WaitForExit()
+          if ($install.ExitCode -ne 0) { throw "Setup failed with exit code $($install.ExitCode)" }
+          Start-Sleep -Seconds 10
+          if (-not (Get-Process weitblick -ErrorAction SilentlyContinue)) { throw 'Weitblick is not running' }
+          $quit = Start-Process $app -ArgumentList '--quit' -Wait -PassThru
+          if ($quit.ExitCode -ne 0) { throw 'Weitblick did not quit' }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weitblick-windows-${{ needs.version.outputs.version }}-x64
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/SHA256SUMS-windows
           if-no-files-found: error
           retention-days: 14
 
@@ -161,7 +240,7 @@ jobs:
   release:
     # Only a pushed tag publishes; a manual run is always a dry run, even on a tag ref.
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [build-linux, package-gnome-extension]
+    needs: [version, build-linux, build-windows, package-gnome-extension]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -173,7 +252,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: weitblick-linux-${{ needs.build-linux.outputs.version }}-*
+          pattern: weitblick-*-${{ needs.version.outputs.version }}-*
           merge-multiple: true
           path: dist
 
@@ -185,7 +264,8 @@ jobs:
       - name: Verify checksums
         working-directory: dist
         run: |
-          cat SHA256SUMS-x86_64 SHA256SUMS-aarch64 SHA256SUMS-gnome-extension > SHA256SUMS
+          cat SHA256SUMS-x86_64 SHA256SUMS-aarch64 SHA256SUMS-windows \
+            SHA256SUMS-gnome-extension > SHA256SUMS
           sha256sum --check SHA256SUMS
 
       - name: Create GitHub Release
@@ -204,4 +284,4 @@ jobs:
             --title "Weitblick ${TAG#v}" \
             --notes-file release-notes.md \
             "${prerelease[@]}" \
-            dist/*.AppImage dist/*.shell-extension.zip dist/SHA256SUMS
+            dist/*.AppImage dist/*.exe dist/*.zip dist/SHA256SUMS
