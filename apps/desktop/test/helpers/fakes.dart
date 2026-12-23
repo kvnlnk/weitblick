@@ -34,6 +34,9 @@ final class FakeTray implements TrayPort {
   /// Simulates a click on the icon itself.
   void clickIcon() => _clicks.add(null);
 
+  /// Simulates a tray implementation that fails to create the icon.
+  bool fail = false;
+
   /// Icon of the last update.
   String? icon;
 
@@ -51,6 +54,7 @@ final class FakeTray implements TrayPort {
 
   @override
   Future<void> update({required String iconAsset, required String tooltip}) async {
+    if (fail) throw StateError('tray failed');
     icon = iconAsset;
     this.tooltip = tooltip;
     updates++;
@@ -71,6 +75,9 @@ final class FakeTray implements TrayPort {
 
 /// [WindowPort] that records the modes it was shown in.
 final class FakeWindow implements WindowPort {
+  /// Simulate native events while a window is being reconfigured.
+  VoidCallback? onShow;
+
   /// Edge returned for the popover.
   PanelEdge edge = PanelEdge.top;
 
@@ -84,7 +91,11 @@ final class FakeWindow implements WindowPort {
   String? title;
 
   @override
+  void updateTitle(String value) => title = value;
+
+  @override
   Future<PanelEdge> show(WindowMode mode, {required String title}) async {
+    onShow?.call();
     visible = mode;
     this.title = title;
     calls.add('show(${mode.name})');
@@ -109,6 +120,9 @@ final class FakeWindow implements WindowPort {
 
 /// In-memory [AutostartPort].
 final class FakeAutostart implements AutostartPort {
+  /// Simulates an unwritable session configuration.
+  bool fail = false;
+
   /// Whether autostart is on.
   bool enabled = false;
 
@@ -120,6 +134,7 @@ final class FakeAutostart implements AutostartPort {
 
   @override
   Future<void> setEnabled({required bool enabled}) async {
+    if (fail) throw Exception('autostart failed');
     this.enabled = enabled;
     changes++;
   }
@@ -146,8 +161,10 @@ final class FakeRunner implements RunnerPort {
 final class Harness {
   /// Creates the harness; [settings] are the stored settings.
   new({
-    WeitblickSettings settings = const WeitblickSettings(),
+    WeitblickSettings settings = const WeitblickSettings(onboardingCompleted: true),
+    List<Locale> systemLocales = const [Locale('de', 'DE')],
     bool traySupported = true,
+    SettingsRepository? repository,
     DateTime? start,
   }) : clock = FakeClock(start),
        settingsRepository = InMemorySettingsRepository(settings),
@@ -155,7 +172,7 @@ final class Harness {
     source = FakeActivitySource(clock: clock);
     controller = DesktopController(
       source: source,
-      settingsRepository: settingsRepository,
+      settingsRepository: repository ?? settingsRepository,
       stats: stats,
       picker: picker,
       clock: clock,
@@ -164,10 +181,13 @@ final class Harness {
       window: window,
       autostart: autostart,
       runner: runner,
-      l10n: l10nDe,
+      systemLocales: systemLocales,
       version: '0.1.0',
-      diagnostics: () =>
-          const ActivityDiagnostics(idleBackend: 'GNOME Mutter', lockBackend: 'logind'),
+      diagnostics: () => const ActivityDiagnostics(
+        idleBackend: 'GNOME Mutter',
+        lockBackend: 'logind',
+        fullscreenBackend: 'x11',
+      ),
     );
   }
 

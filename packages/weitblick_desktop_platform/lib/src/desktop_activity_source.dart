@@ -6,12 +6,17 @@ import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop_platform/src/dbus_probes.dart';
 import 'package:weitblick_desktop_platform/src/probes.dart';
 import 'package:weitblick_desktop_platform/src/windows_probes.dart';
+import 'package:weitblick_desktop_platform/src/x11_fullscreen_probe.dart';
 import 'package:weitblick_desktop_platform/src/x11_idle_probe.dart';
 
 /// Which backends a [DesktopActivitySource] currently uses (for "About").
 final class ActivityDiagnostics {
   /// Creates diagnostics.
-  const new({required this.idleBackend, required this.lockBackend});
+  const new({
+    required this.idleBackend,
+    required this.lockBackend,
+    required this.fullscreenBackend,
+  });
 
   /// Name of the idle backend in use, or `null` if none answers (the user then
   /// always counts as active).
@@ -19,19 +24,23 @@ final class ActivityDiagnostics {
 
   /// Name of the lock backend, or `null` if it does not answer.
   final String? lockBackend;
+
+  /// Name of the fullscreen backend, or `null` if none can tell (breaks are
+  /// then not postponed).
+  final String? fullscreenBackend;
 }
 
 /// [ActivitySource] for Linux and Windows desktops, polling idle, lock and
 /// fullscreen probes.
 final class DesktopActivitySource implements ActivitySource {
-  /// Creates the source. [_idleProbes] are tried in order; the first one that
-  /// answers is used. `closers` release the probes' connections on [close].
+  /// Creates the source. [_idleProbes] and [_fullscreenProbes] are tried in
+  /// order; the first one that answers is used. `closers` release the probes' connections on [close].
   new({
     required this._idleProbes,
     required this._lockProbe,
     required this._clock,
     required this._ticker,
-    this._fullscreenProbe,
+    this._fullscreenProbes = const [],
     this.pollInterval = const Duration(seconds: 5),
     this._closers = const [],
   });
@@ -47,19 +56,22 @@ final class DesktopActivitySource implements ActivitySource {
   factory forWindowsSession() => DesktopActivitySource(
     idleProbes: [WindowsIdleProbe()],
     lockProbe: WindowsLockProbe(),
-    fullscreenProbe: WindowsFullscreenProbe(),
+    fullscreenProbes: [WindowsFullscreenProbe()],
     clock: const SystemClock(),
     ticker: const TimerTicker(),
   );
 
   /// The source for the running Linux session: GNOME Mutter, then the
   /// freedesktop screen saver (KDE), then X11 (only in an X11 session); lock
-  /// state from logind. Call [close] when done.
+  /// state from logind; fullscreen from the optional GNOME extension, then the
+  /// X11 window manager. Call [close] when done.
   factory forLinuxSession({Map<String, String>? environment}) {
     final env = environment ?? Platform.environment;
     final session = DBusClient.session();
     final system = DBusClient.system();
-    final x11 = isX11Session(env) ? X11IdleProbe() : null;
+    final isX11 = isX11Session(env);
+    final x11 = isX11 ? X11IdleProbe() : null;
+    final x11Fullscreen = X11FullscreenProbe(seesAllWindows: isX11, display: env['DISPLAY']);
     return DesktopActivitySource(
       idleProbes: [
         MutterIdleProbe(session),
@@ -67,9 +79,15 @@ final class DesktopActivitySource implements ActivitySource {
         ?x11,
       ],
       lockProbe: LogindLockProbe(system),
+      fullscreenProbes: [GnomeFullscreenProbe(session), x11Fullscreen],
       clock: const SystemClock(),
       ticker: const TimerTicker(),
-      closers: [session.close, system.close, if (x11 != null) () async => x11.close()],
+      closers: [
+        session.close,
+        system.close,
+        if (x11 != null) () async => x11.close(),
+        () async => x11Fullscreen.close(),
+      ],
     );
   }
 
@@ -108,13 +126,14 @@ final class DesktopActivitySource implements ActivitySource {
 
   final List<IdleProbe> _idleProbes;
   final LockProbe _lockProbe;
-  final FullscreenProbe? _fullscreenProbe;
+  final List<FullscreenProbe> _fullscreenProbes;
   final Clock _clock;
   final Ticker _ticker;
   final _samples = StreamController<ActivitySample>.broadcast();
   TickerSubscription? _poll;
   IdleProbe? _idleProbe;
   bool _lockAvailable = false;
+  FullscreenProbe? _fullscreenProbe;
   int _generation = 0;
   int? _measuringGeneration;
   final Set<Completer<Object?>> _pendingQueries = {};
@@ -127,6 +146,7 @@ final class DesktopActivitySource implements ActivitySource {
   ActivityDiagnostics diagnostics() => ActivityDiagnostics(
     idleBackend: _idleProbe?.name,
     lockBackend: _lockAvailable ? _lockProbe.name : null,
+    fullscreenBackend: _fullscreenProbe?.name,
   );
 
   @override
@@ -174,21 +194,20 @@ final class DesktopActivitySource implements ActivitySource {
     // A measurement started before stop() must neither query nor touch the restarted run.
     if (generation != _generation) return;
     // Read the lock after a possibly slow idle query, so it matches the sample time.
+    final measuredAt = _clock.now();
     final lockAnswer = await _ask(_lockProbe, _lockProbe.isLocked);
     if (generation != _generation) return;
-    final fullscreenProbe = _fullscreenProbe;
-    final fullscreen = fullscreenProbe == null
-        ? null
-        : await _ask(fullscreenProbe, fullscreenProbe.isFullscreen);
+    final (fullscreenProbe, fullscreen) = await _fullscreen(generation);
     if (generation != _generation) return;
+    _fullscreenProbe = fullscreenProbe;
     _lockAvailable = lockAnswer != null;
     _idleProbe = probe;
     _samples.add(
       ActivitySample(
         state: (lockAnswer ?? false) ? ActivityState.locked : ActivityState.active,
         idleFor: idle ?? Duration.zero,
-        at: _clock.now(),
-        fullscreenAppActive: fullscreen ?? false,
+        at: measuredAt,
+        fullscreenAppActive: fullscreen,
       ),
     );
   }
@@ -208,6 +227,17 @@ final class DesktopActivitySource implements ActivitySource {
       if (idle != null) return (probe, idle);
     }
     return (null, null);
+  }
+
+  /// Asks the fullscreen backends in order on every poll, so the extension takes
+  /// over as soon as it is turned on. Without an answer, nothing is fullscreen.
+  Future<(FullscreenProbe?, bool)> _fullscreen(int generation) async {
+    for (final probe in _fullscreenProbes) {
+      if (generation != _generation) break;
+      final fullscreen = await _ask(probe, probe.isFullscreen);
+      if (fullscreen != null) return (probe, fullscreen);
+    }
+    return (null, false);
   }
 
   /// Runs a query of [backend]; throwing, timing out or a still unanswered

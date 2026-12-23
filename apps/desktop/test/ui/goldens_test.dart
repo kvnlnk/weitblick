@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart' hide EnginePhase;
 import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_core/weitblick_core.dart';
+import 'package:weitblick_desktop/src/platform/ports.dart';
 import 'package:weitblick_desktop/src/ui/break_card.dart';
 import 'package:weitblick_desktop/src/ui/fit_content.dart';
 import 'package:weitblick_desktop/src/ui/settings_page.dart';
+import 'package:weitblick_desktop/src/ui/welcome_page.dart';
 import 'package:weitblick_desktop/src/ui/window_sizes.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
@@ -116,6 +118,23 @@ void main() {
       );
     });
 
+    linuxTest('welcome, ${brightness.name}', (tester) async {
+      await golden(
+        tester,
+        'welcome',
+        WelcomePage(
+          settings: const WeitblickSettings(),
+          onChanged: (_) {},
+          onStart: () {},
+          onTryBreak: () {},
+          traySupported: true,
+          owlAssets: owl,
+        ),
+        size: WindowSizes.of(WindowMode.welcome),
+        brightness: brightness,
+      );
+    });
+
     linuxTest('settings, ${brightness.name}', (tester) async {
       await golden(
         tester,
@@ -129,7 +148,7 @@ void main() {
 
   // Every section at once, taller than the real window, for the review.
   linuxTest('settings, all sections', (tester) async {
-    const size = Size(560, 1640);
+    const size = Size(560, 1740);
     await golden(
       tester,
       'settings_all',
@@ -144,6 +163,10 @@ Widget _settings(OwlAssets owl) => SettingsPage(
   settings: const WeitblickSettings(quietHours: [SettingsPage.defaultQuietHours]),
   onChanged: (_) {},
   version: '0.1.0',
-  diagnostics: const ActivityDiagnostics(idleBackend: 'GNOME Mutter', lockBackend: 'logind'),
+  diagnostics: const ActivityDiagnostics(
+    idleBackend: 'GNOME Mutter',
+    lockBackend: 'logind',
+    fullscreenBackend: 'x11',
+  ),
   owlAssets: owl,
 );

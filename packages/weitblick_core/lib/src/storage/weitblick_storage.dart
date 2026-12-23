@@ -10,15 +10,16 @@ import 'package:weitblick_core/src/system_time.dart';
 /// All local Weitblick data in one directory: settings, statistics, export and
 /// "delete all data".
 final class WeitblickStorage {
-  /// Creates the storage in [baseDir] (the app's support directory).
-  new(Directory baseDir, {StorageLog? log, Clock clock = const SystemClock()})
+  /// Creates the storage in the base directory (the app's support directory).
+  new(this._baseDir, {StorageLog? log, Clock clock = const SystemClock()})
     : _clock = clock,
-      settings = JsonSettingsRepository(baseDir, log: log, clock: clock),
-      stats = JsonStatsRepository(baseDir, log: log, clock: clock);
+      settings = JsonSettingsRepository(_baseDir, log: log, clock: clock),
+      stats = JsonStatsRepository(_baseDir, log: log, clock: clock);
 
   /// Version of the export format.
   static const exportVersion = 1;
 
+  final Directory _baseDir;
   final Clock _clock;
 
   /// The settings, stored in `settings.json`.
@@ -40,5 +41,9 @@ final class WeitblickStorage {
   Future<void> deleteAll() async {
     await stats.clear();
     await settings.clear();
+    for (final name in ['paused-until', 'paused-until.tmp']) {
+      final file = File('${_baseDir.path}/$name');
+      if (file.existsSync()) await file.delete();
+    }
   }
 }

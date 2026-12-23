@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_ui/src/tokens.g.dart';
+import 'package:weitblick_ui/src/widgets/focus_ring.dart';
 
 /// Minimum height of every interactive control, in logical pixels.
 const double minTouchTarget = 44;
@@ -51,6 +52,10 @@ ThemeData weitblickTheme(Brightness brightness) {
   const buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(WeitblickRadii.md)),
   );
+  // Keyboard focus: the ring from the tokens instead of only a faint overlay.
+  final focusableButtonShape = WidgetStateProperty.resolveWith(
+    (s) => FocusRingBorder.resolve(s, c, radius: WeitblickRadii.md, unfocused: buttonShape),
+  );
   const buttonPadding = EdgeInsets.symmetric(horizontal: WeitblickSpacing.space4);
   const buttonMinimumSize = Size(64, minTouchTarget);
 
@@ -73,9 +78,8 @@ ThemeData weitblickTheme(Brightness brightness) {
         foregroundColor: c.onPine,
         minimumSize: buttonMinimumSize,
         padding: buttonPadding,
-        shape: buttonShape,
         textStyle: buttonText,
-      ),
+      ).copyWith(shape: focusableButtonShape),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -84,9 +88,8 @@ ThemeData weitblickTheme(Brightness brightness) {
         elevation: 0,
         minimumSize: buttonMinimumSize,
         padding: buttonPadding,
-        shape: buttonShape,
         textStyle: buttonText,
-      ),
+      ).copyWith(shape: focusableButtonShape),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -94,23 +97,32 @@ ThemeData weitblickTheme(Brightness brightness) {
         side: BorderSide(color: c.line),
         minimumSize: buttonMinimumSize,
         padding: buttonPadding,
-        shape: buttonShape,
         textStyle: buttonText,
-      ),
+      ).copyWith(shape: focusableButtonShape),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: c.inkMuted,
         minimumSize: const Size(minTouchTarget, minTouchTarget),
         padding: const EdgeInsets.symmetric(horizontal: WeitblickSpacing.space3),
-        shape: buttonShape,
         textStyle: buttonText,
-      ),
+      ).copyWith(shape: focusableButtonShape),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(
-        foregroundColor: c.ink,
-        minimumSize: const Size(minTouchTarget, minTouchTarget),
+      style:
+          IconButton.styleFrom(
+            foregroundColor: c.ink,
+            minimumSize: const Size(minTouchTarget, minTouchTarget),
+          ).copyWith(
+            shape: WidgetStateProperty.resolveWith(
+              (s) => FocusRingBorder.resolve(s, c, radius: WeitblickRadii.full),
+            ),
+          ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: WidgetStateOutlinedBorder.resolveWith(
+        // 8 px like the Material default the chip has without focus.
+        (s) => FocusRingBorder.resolve(s, c, radius: WeitblickSpacing.space2),
       ),
     ),
     cardTheme: CardThemeData(

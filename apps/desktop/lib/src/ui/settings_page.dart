@@ -3,6 +3,7 @@ import 'package:weitblick_core/weitblick_core.dart';
 import 'package:weitblick_desktop/src/app/format.dart';
 import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
 import 'package:weitblick_desktop/src/ui/flush_text_button.dart';
+import 'package:weitblick_desktop/src/ui/language_picker.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
 
@@ -37,7 +38,7 @@ class SettingsPage extends StatefulWidget {
   /// App version for "Über Weitblick".
   final String version;
 
-  /// Idle and lock backends for "Über Weitblick", `null` if unknown.
+  /// Idle, lock and fullscreen backends for "Über Weitblick", `null` if unknown.
   final ActivityDiagnostics? diagnostics;
 
   /// Preloaded owl assets (tests); loaded from the bundle if `null`.
@@ -64,109 +65,124 @@ class _SettingsPageState extends State<SettingsPage> {
     final colors = context.weitblickColors;
 
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.all(WeitblickSpacing.space6),
-        children: [
-          Text(l10n.traySettings, style: WeitblickTextStyles.title.copyWith(color: colors.ink)),
-          const SizedBox(height: WeitblickSpacing.space6),
-          _Section(
-            title: l10n.sectionRhythm,
-            children: [
-              _SliderRow(
-                label: l10n.settingInterval,
-                value: _interval ?? _s.interval.inMinutes.toDouble(),
-                min: WeitblickSettings.intervalMin.inMinutes.toDouble(),
-                max: WeitblickSettings.intervalMax.inMinutes.toDouble(),
-                divisions: 45,
-                format: (v) => l10n.minutesValue(v.round()),
-                onChanged: (v) => setState(() => _interval = v),
-                onChangeEnd: (v) {
-                  setState(() => _interval = null);
-                  _save(_s.copyWith(interval: Duration(minutes: v.round())));
-                },
-              ),
-              _SliderRow(
-                label: l10n.settingBreakLength,
-                value: _breakLength ?? _s.breakLength.inSeconds.toDouble(),
-                min: WeitblickSettings.breakLengthMin.inSeconds.toDouble(),
-                max: WeitblickSettings.breakLengthMax.inSeconds.toDouble(),
-                divisions: 10,
-                format: (v) => l10n.secondsValue(v.round()),
-                onChanged: (v) => setState(() => _breakLength = v),
-                onChangeEnd: (v) {
-                  setState(() => _breakLength = null);
-                  _save(_s.copyWith(breakLength: Duration(seconds: v.round())));
-                },
-              ),
-              _SliderRow(
-                label: l10n.settingRestThreshold,
-                value: _restThreshold ?? _s.restThreshold.inMinutes.toDouble(),
-                min: WeitblickSettings.restThresholdMin.inMinutes.toDouble(),
-                max: WeitblickSettings.restThresholdMax.inMinutes.toDouble(),
-                divisions: 28,
-                format: (v) => l10n.minutesValue(v.round()),
-                onChanged: (v) => setState(() => _restThreshold = v),
-                onChangeEnd: (v) {
-                  setState(() => _restThreshold = null);
-                  _save(_s.copyWith(restThreshold: Duration(minutes: v.round())));
-                },
-              ),
-            ],
-          ),
-          _Section(title: l10n.sectionQuiet, children: _quietHours(context, l10n)),
-          _Section(
-            title: l10n.sectionBehavior,
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.settingAutostart),
-                value: _s.launchAtStartup,
-                onChanged: (v) => _save(_s.copyWith(launchAtStartup: v)),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.settingFullscreen),
-                subtitle: Text(l10n.settingFullscreenHint),
-                value: _s.postponeOnFullscreen,
-                onChanged: (v) => _save(_s.copyWith(postponeOnFullscreen: v)),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.settingSound),
-                value: _s.sound,
-                onChanged: (v) => _save(_s.copyWith(sound: v)),
-              ),
-            ],
-          ),
-          _Section(
-            title: l10n.sectionAppearance,
-            children: [
-              SegmentedButton<ThemePreference>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: ThemePreference.system, label: Text(l10n.themeSystem)),
-                  ButtonSegment(value: ThemePreference.light, label: Text(l10n.themeLight)),
-                  ButtonSegment(value: ThemePreference.dark, label: Text(l10n.themeDark)),
-                ],
-                selected: {_s.theme},
-                onSelectionChanged: (v) => _save(_s.copyWith(theme: v.single)),
-              ),
-            ],
-          ),
-          _Section(
-            title: l10n.sectionPairing,
-            children: [
-              Text(
-                l10n.pairingBody,
-                style: WeitblickTextStyles.bodySm.copyWith(color: colors.inkMuted),
-              ),
-              const SizedBox(height: WeitblickSpacing.space3),
-              // Pairing arrives in phase 2 (T09); until then no dead button.
-              WeitblickChip(label: l10n.comingSoon, tone: WeitblickChipTone.neutral),
-            ],
-          ),
-          _Section(title: l10n.sectionAbout, children: _about(context, l10n)),
-        ],
+      body: FocusRingReveal(
+        child: ListView(
+          padding: const EdgeInsets.all(WeitblickSpacing.space6),
+          children: [
+            Text(l10n.traySettings, style: WeitblickTextStyles.title.copyWith(color: colors.ink)),
+            const SizedBox(height: WeitblickSpacing.space6),
+            _Section(
+              title: l10n.sectionRhythm,
+              children: [
+                _SliderRow(
+                  label: l10n.settingInterval,
+                  value: _interval ?? _s.interval.inMinutes.toDouble(),
+                  min: WeitblickSettings.intervalMin.inMinutes.toDouble(),
+                  max: WeitblickSettings.intervalMax.inMinutes.toDouble(),
+                  divisions: 45,
+                  format: (v) => l10n.minutesValue(v.round()),
+                  onChanged: (v) => setState(() => _interval = v),
+                  onChangeEnd: (v) {
+                    setState(() => _interval = null);
+                    _save(_s.copyWith(interval: Duration(minutes: v.round())));
+                  },
+                ),
+                _SliderRow(
+                  label: l10n.settingBreakLength,
+                  value: _breakLength ?? _s.breakLength.inSeconds.toDouble(),
+                  min: WeitblickSettings.breakLengthMin.inSeconds.toDouble(),
+                  max: WeitblickSettings.breakLengthMax.inSeconds.toDouble(),
+                  divisions: 10,
+                  format: (v) => l10n.secondsValue(v.round()),
+                  onChanged: (v) => setState(() => _breakLength = v),
+                  onChangeEnd: (v) {
+                    setState(() => _breakLength = null);
+                    _save(_s.copyWith(breakLength: Duration(seconds: v.round())));
+                  },
+                ),
+                _SliderRow(
+                  label: l10n.settingRestThreshold,
+                  value: _restThreshold ?? _s.restThreshold.inMinutes.toDouble(),
+                  min: WeitblickSettings.restThresholdMin.inMinutes.toDouble(),
+                  max: WeitblickSettings.restThresholdMax.inMinutes.toDouble(),
+                  divisions: 28,
+                  format: (v) => l10n.minutesValue(v.round()),
+                  onChanged: (v) => setState(() => _restThreshold = v),
+                  onChangeEnd: (v) {
+                    setState(() => _restThreshold = null);
+                    _save(_s.copyWith(restThreshold: Duration(minutes: v.round())));
+                  },
+                ),
+              ],
+            ),
+            _Section(title: l10n.sectionQuiet, children: _quietHours(context, l10n)),
+            _Section(
+              title: l10n.sectionBehavior,
+              children: [
+                KeyboardFocusRing(
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.settingAutostart),
+                    value: _s.launchAtStartup,
+                    onChanged: (v) => _save(_s.copyWith(launchAtStartup: v)),
+                  ),
+                ),
+                KeyboardFocusRing(
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.settingFullscreen),
+                    subtitle: Text(l10n.settingFullscreenHint),
+                    value: _s.postponeOnFullscreen,
+                    onChanged: (v) => _save(_s.copyWith(postponeOnFullscreen: v)),
+                  ),
+                ),
+                KeyboardFocusRing(
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.settingSound),
+                    value: _s.sound,
+                    onChanged: (v) => _save(_s.copyWith(sound: v)),
+                  ),
+                ),
+              ],
+            ),
+            _Section(
+              title: l10n.sectionAppearance,
+              children: [
+                KeyboardFocusRing(
+                  child: SegmentedButton<ThemePreference>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(value: ThemePreference.system, label: Text(l10n.themeSystem)),
+                      ButtonSegment(value: ThemePreference.light, label: Text(l10n.themeLight)),
+                      ButtonSegment(value: ThemePreference.dark, label: Text(l10n.themeDark)),
+                    ],
+                    selected: {_s.theme},
+                    onSelectionChanged: (v) => _save(_s.copyWith(theme: v.single)),
+                  ),
+                ),
+                const SizedBox(height: WeitblickSpacing.space4),
+                LanguagePicker(
+                  value: _s.language,
+                  onChanged: (v) => _save(_s.copyWith(language: v)),
+                ),
+              ],
+            ),
+            _Section(
+              title: l10n.sectionPairing,
+              children: [
+                Text(
+                  l10n.pairingBody,
+                  style: WeitblickTextStyles.bodySm.copyWith(color: colors.inkMuted),
+                ),
+                const SizedBox(height: WeitblickSpacing.space3),
+                // Pairing arrives in phase 2 (T09); until then no dead button.
+                WeitblickChip(label: l10n.comingSoon, tone: WeitblickChipTone.neutral),
+              ],
+            ),
+            _Section(title: l10n.sectionAbout, children: _about(context, l10n)),
+          ],
+        ),
       ),
     );
   }
@@ -187,13 +203,16 @@ class _SettingsPageState extends State<SettingsPage> {
     ];
 
     return [
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(l10n.settingQuietEnabled),
-        subtitle: Text(l10n.settingQuietHint),
-        value: window != null,
-        onChanged: (on) =>
-            _save(_s.copyWith(quietHours: on ? const [SettingsPage.defaultQuietHours] : const [])),
+      KeyboardFocusRing(
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.settingQuietEnabled),
+          subtitle: Text(l10n.settingQuietHint),
+          value: window != null,
+          onChanged: (on) => _save(
+            _s.copyWith(quietHours: on ? const [SettingsPage.defaultQuietHours] : const []),
+          ),
+        ),
       ),
       if (window != null) ...[
         const SizedBox(height: WeitblickSpacing.space2),
@@ -278,12 +297,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(l10n.aboutPrivacy, style: muted),
                 // What a missing backend means for the user, in plain words.
                 if (diagnostics != null &&
-                    (diagnostics.idleBackend == null || diagnostics.lockBackend == null)) ...[
+                    (diagnostics.idleBackend == null ||
+                        diagnostics.lockBackend == null ||
+                        diagnostics.fullscreenBackend == null)) ...[
                   const SizedBox(height: WeitblickSpacing.space2),
                   if (diagnostics.idleBackend == null)
                     Text(l10n.aboutIdleMissing, style: muted.copyWith(color: colors.ink)),
                   if (diagnostics.lockBackend == null)
                     Text(l10n.aboutLockMissing, style: muted.copyWith(color: colors.ink)),
+                  if (diagnostics.fullscreenBackend == null)
+                    Text(l10n.aboutFullscreenMissing, style: muted.copyWith(color: colors.ink)),
                 ],
               ],
             ),
@@ -292,35 +315,42 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       if (diagnostics != null)
         // Backend names help with support requests; everyone else can skip them.
-        ExpansionTile(
-          title: Text(
-            l10n.aboutTechnicalDetails,
-            style: WeitblickTextStyles.bodySm.copyWith(
-              color: colors.ink,
-              fontWeight: FontWeight.w600,
+        KeyboardFocusRing(
+          child: ExpansionTile(
+            title: Text(
+              l10n.aboutTechnicalDetails,
+              style: WeitblickTextStyles.bodySm.copyWith(
+                color: colors.ink,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: WeitblickSpacing.space2),
-          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-          shape: const Border(),
-          collapsedShape: const Border(),
-          onExpansionChanged: (open) => setState(() => _detailsOpen = open),
-          trailing: AnimatedRotation(
-            turns: _detailsOpen ? 0.5 : 0,
-            duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            child: WeitblickLineIcon(
-              WeitblickLineIconShape.chevronDown,
-              size: 20,
-              color: colors.inkMuted,
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: WeitblickSpacing.space2),
+            expandedAlignment: AlignmentDirectional.centerStart,
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            shape: const Border(),
+            collapsedShape: const Border(),
+            onExpansionChanged: (open) => setState(() => _detailsOpen = open),
+            trailing: AnimatedRotation(
+              turns: _detailsOpen ? 0.5 : 0,
+              duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              child: WeitblickLineIcon(
+                WeitblickLineIconShape.chevronDown,
+                size: 20,
+                color: colors.inkMuted,
+              ),
             ),
+            children: [
+              Text(l10n.aboutIdleBackend(backend(diagnostics.idleBackend)), style: muted),
+              Text(l10n.aboutLockBackend(backend(diagnostics.lockBackend)), style: muted),
+              Text(
+                l10n.aboutFullscreenBackend(backend(diagnostics.fullscreenBackend)),
+                style: muted,
+              ),
+            ],
           ),
-          children: [
-            Text(l10n.aboutIdleBackend(backend(diagnostics.idleBackend)), style: muted),
-            Text(l10n.aboutLockBackend(backend(diagnostics.lockBackend)), style: muted),
-          ],
         )
       else
         const SizedBox(height: WeitblickSpacing.space2),
@@ -350,6 +380,8 @@ class _Section extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: WeitblickSpacing.space4),
       child: Card(
+        // The focus ring of the flush licenses link reaches the card's edge.
+        borderOnForeground: false,
         child: Padding(
           padding: const EdgeInsets.all(WeitblickSpacing.space4),
           child: Column(
@@ -395,34 +427,44 @@ class _SliderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.weitblickColors;
     final v = value.clamp(min, max);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(label, style: WeitblickTextStyles.bodySm.copyWith(color: colors.ink)),
-            ),
-            Text(
-              format(v),
-              style: WeitblickTextStyles.bodySm.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w600,
+    // Merged, so the visible label also names the slider for screen readers.
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(label, style: WeitblickTextStyles.bodySm.copyWith(color: colors.ink)),
               ),
+              // The slider reports its value itself.
+              ExcludeSemantics(
+                child: Text(
+                  format(v),
+                  style: WeitblickTextStyles.bodySm.copyWith(
+                    color: colors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          KeyboardFocusRing(
+            // The label sits right above the slider's 44 px touch area.
+            inset: const EdgeInsets.symmetric(vertical: FocusRingMetrics.extent),
+            child: Slider(
+              value: v,
+              min: min,
+              max: max,
+              divisions: divisions,
+              label: format(v),
+              semanticFormatterCallback: format,
+              onChanged: onChanged,
+              onChangeEnd: onChangeEnd,
             ),
-          ],
-        ),
-        Slider(
-          value: v,
-          min: min,
-          max: max,
-          divisions: divisions,
-          label: format(v),
-          semanticFormatterCallback: format,
-          onChanged: onChanged,
-          onChangeEnd: onChangeEnd,
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }

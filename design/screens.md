@@ -1,6 +1,8 @@
 # Screens
 
-Beschreibung der Mockups, nach denen gebaut wird. Eulen-Größen sind Vielfache von 20 px, weil `OwlSprite` aus dem 20x20-Sprite-Sheet zeichnet. Farben und Größen als Token-Namen aus `tokens.json`. Alle Texte sind Vorschläge im Ton des Brand Books.
+Beschreibung der Mockups, nach denen gebaut wird. Eulen-Größen sind Vielfache von 20 px, weil `OwlSprite` aus dem 20x20-Sprite-Sheet zeichnet. Farben und Größen als Token-Namen aus `tokens.json`. Alle Texte sind Vorschläge im Ton des Brand Books; die gültigen Texte (Deutsch und Englisch) stehen in den ARB-Dateien.
+
+Stand: D1 bis D5 sind unter Linux umgesetzt. Windows und alle Handy-Screens (M1 bis M6) sind geplant.
 
 ## Desktop
 
@@ -10,11 +12,11 @@ Beschreibung der Mockups, nach denen gebaut wird. Eulen-Größen sind Vielfache 
 - Pause fällig: Ring und Eule wechseln auf "far", Ring in `horizon`.
 - Erinnerungen aus: Eule "blink", Ring leer mit gestricheltem Track, damit sich der Umriss vom leeren Fokus-Ring unterscheidet.
 - Tooltip: "Weitblick: noch 07:36 bis zur Pause" bzw. "Weitblick ist aus bis 15:12".
-- Linksklick: Popover D2. Rechtsklick: Kontextmenü je nach Zustand. Fokus (auch Erholung, Ruhezeit): Pause jetzt, 1 Stunde aus, Bis morgen aus. Pause läuft: Überspringen, In 5 Min. erinnern, 1 Stunde aus, Bis morgen aus (die Karte nimmt nie den Fokus, das Menü ist der Weg ohne Maus). Aus: Fortsetzen, 1 Stunde aus, Bis morgen aus. Darunter immer Einstellungen, Beenden.
+- Linksklick: Popover D2. Rechtsklick: Kontextmenü je nach Zustand. Unter Linux melden die Panels keine Klicks auf das Icon, dort öffnet jeder Klick das Menü; sein erster Eintrag "Weitblick öffnen" führt zum Popover. Fokus (auch Erholung, Ruhezeit): Pause jetzt, 1 Stunde aus, Bis morgen aus. Pause läuft: Überspringen, In 5 Min. erinnern, 1 Stunde aus, Bis morgen aus (die Karte nimmt nie den Fokus, das Menü ist der Weg ohne Maus). Aus: Fortsetzen, 1 Stunde aus, Bis morgen aus. "Bis morgen" heißt bis zum nächsten 04:00 und übersteht einen Neustart. Darunter immer Einstellungen, Beenden.
 
 ### D2 Tray-Popover (340 px breit)
 
-Öffnet direkt über dem Tray-Icon. Karte `surface-raised`, Rand `line`, `radius-lg`, Padding `space-4`, Abstände `space-4`. Das Fenster ist so hoch wie sein Inhalt (auch bei großer Systemschrift); der transparente Rand um die Karte lässt Klicks durch.
+Öffnet direkt am Tray-Icon; unter Linux rechts am Rand des Panels (oben oder unten), weil die Position des Icons dort nicht bekannt ist. Ohne Tray öffnet es sich beim Start, ein erneuter Start der App holt es wieder hervor. Karte `surface-raised`, Rand `line`, `radius-lg`, Padding `space-4`, Abstände `space-4`. Das Fenster ist so hoch wie sein Inhalt (auch bei großer Systemschrift); der transparente Rand um die Karte lässt Klicks durch.
 
 1. Kopf: Eule 40 px (Frame "focus") | "Weitblick" (`heading`) mit Unterzeile "Du bist im Fokus" (`body-sm`, `ink-muted`) | Chip "Fokus" (`label`, `pine-soft` Grund, `pine` Text, `radius-full`).
 2. Fortschritt: Feld `surface`, `radius-md`. Ring 112 px, Strich 10 px, `pine` auf `pine-soft`, Restzeit in der Mitte (`timer-sm`, "07:36"). Daneben "bis zur nächsten Pause" (`body`, fett) und "um 14:20 Uhr schaust du 20 Sekunden in die Ferne." (`body-sm`, `ink-muted`).
@@ -37,7 +39,16 @@ Erscheint unten rechts über der Taskleiste, 400 px breit, so hoch wie ihr Inhal
 
 ### D4 Einstellungen (Fenster 560x640)
 
-Abschnitte: Rhythmus (Arbeitsintervall 15 bis 60 min, Standard 20; Pausenlänge 10 bis 60 s, Standard 20; Leerlauf zählt als Pause ab 5 min), Ruhezeiten (Von/Bis, Wochentage), Verhalten (Autostart, Erinnerung verschieben bei Vollbild-Apps, Ton an/aus), Darstellung (System/Hell/Dunkel), **Handy koppeln (optional)** mit Erklärung und Chip "kommt bald" (der Button "Koppeln" mit QR-Code kommt erst mit Phase 2, bis dahin kein toter Button), Über Weitblick (Version, Eulen-Fakt, Datenschutz, einklappbare "Technische Details" mit Leerlauf- und Sperr-Erkennung, Lizenzen). Fehlt eine Erkennung, steht in Klartext, was das bedeutet. Abschnittstitel in `heading`, Regler ohne Stop-Punkte und bündig mit ihren Beschriftungen, ausgeschaltete Schalter mit Rand `ink-muted` (3:1). Ruhezeiten: Der letzte Wochentag lässt sich nicht abwählen.
+Abschnitte: Rhythmus (Arbeitsintervall 15 bis 60 min, Standard 20; Pausenlänge 10 bis 60 s, Standard 20; Leerlauf zählt als Pause ab 5 min), Ruhezeiten (Von/Bis, Wochentage), Verhalten (Autostart, Erinnerung verschieben bei Vollbild-Apps, Ton an/aus), Darstellung (System/Hell/Dunkel; Sprache Automatisch/Deutsch/English, wirkt sofort), **Handy koppeln (optional)** mit Erklärung und Chip "kommt bald" (der Button "Koppeln" mit QR-Code kommt erst mit Phase 2, bis dahin kein toter Button), Über Weitblick (Version, Eulen-Fakt, Datenschutz, einklappbare "Technische Details" mit Leerlauf-, Sperr- und Vollbild-Erkennung, Lizenzen). Fehlt eine Erkennung, steht in Klartext, was das bedeutet. Leerlauf geht vor Vollbild: Nach 5 Minuten ohne Eingabe startet das Intervall neu, auch bei einem Video im Vollbild; die Grenze von 10 Minuten greift nur, solange Eingaben kommen. Abschnittstitel in `heading`, Regler ohne Stop-Punkte und bündig mit ihren Beschriftungen, ausgeschaltete Schalter mit Rand `ink-muted` (3:1). Ruhezeiten: Der letzte Wochentag lässt sich nicht abwählen.
+
+### D5 Willkommen (erster Start, Fenster wie D4)
+
+Erscheint nur auf neuen Installationen; wer schon Einstellungen oder Statistik hat, überspringt es. Bis zur Bestätigung zählt Weitblick nicht.
+
+1. Feld in `sky`, `radius-md`, darin die Eule 80 px (Frame "far").
+2. "Willkommen bei Weitblick" (`title`), die 20-20-20-Regel in zwei Sätzen (`body`) und der Hinweis, wo die Eule zu finden ist (`body-sm`, `ink-muted`). Ohne Tray steht dort stattdessen, dass ein erneuter Start das Fenster öffnet.
+3. Karte mit Sprache (wirkt sofort) und "Mit dem System starten".
+4. Unten rechts "Pause ausprobieren" (Rand) und "Loslegen" (primär). Beide speichern; die erste startet gleich eine echte Pause. Fenster schließen beendet die App, ohne zu speichern. Schlägt das Speichern fehl, steht der Grund in `danger` darüber und ein neuer Versuch ist möglich.
 
 ## Handy
 

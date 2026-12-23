@@ -71,6 +71,7 @@ final class DefaultBreakEngine implements BreakEngine {
   DateTime? _breakEndsAt;
   DateTime? _hideAt;
   DateTime? _postponedSince;
+  DateTime? _lastActionAt;
   Duration _pendingActive = Duration.zero;
   DateTime? _pendingAt;
   bool _disposed = false;
@@ -88,14 +89,48 @@ final class DefaultBreakEngine implements BreakEngine {
     // Settle the time since the last step with the previous sample, then let
     // the new sample drive the transitions from now on.
     _step();
+    final actionAt = _lastActionAt;
+    // A measurement from before the last user action is outdated.
+    if (actionAt != null && sample.at.isBefore(actionAt)) return;
     _lastSample = sample;
     _step();
+  }
+
+  /// A command from the user proves presence, even if the last sample says otherwise.
+  void _noteUserAction(DateTime now) {
+    _lastActionAt = now;
+    final sample = _lastSample;
+    if (sample == null) return;
+    _lastSample = ActivitySample(
+      state: ActivityState.active,
+      idleFor: Duration.zero,
+      at: now,
+      fullscreenAppActive: sample.fullscreenAppActive,
+    );
+  }
+
+  /// Reads the clock. If it was set back, the running deadlines move along, so
+  /// the jump neither prolongs a break nor a fullscreen postponement.
+  DateTime _readClock() {
+    final now = _clock.now();
+    final jump = now.difference(_lastStep);
+    if (jump.isNegative) {
+      _breakEndsAt = _breakEndsAt?.add(jump);
+      _hideAt = _hideAt?.add(jump);
+      _postponedSince = _postponedSince?.add(jump);
+      _lastActionAt = _lastActionAt?.add(jump);
+      _lastStep = now;
+    }
+    return now;
   }
 
   /// New settings apply at once; a new interval also applies to the running one.
   void _onSettings(WeitblickSettings settings) {
     _settings = settings.clamped();
     _setState(_state.copyWith(interval: _settings.interval));
+    if (!_settings.postponeOnFullscreen || _state.worked < _state.interval) {
+      _postponedSince = null;
+    }
   }
 
   void _onAction(BreakAction action) => switch (action) {
@@ -106,7 +141,7 @@ final class DefaultBreakEngine implements BreakEngine {
 
   void _step() {
     if (_disposed) return;
-    final now = _clock.now();
+    final now = _readClock();
     final from = _lastStep;
     final dt = now.difference(from);
     _lastStep = now;
@@ -117,6 +152,7 @@ final class DefaultBreakEngine implements BreakEngine {
     }
 
     if (_state.phase == EnginePhase.paused) {
+      if (_isAway(now)) _rest(now, EnginePhase.paused);
       if (!now.isBefore(_state.pausedUntil!)) _endPause(now);
       return;
     }
@@ -136,16 +172,18 @@ final class DefaultBreakEngine implements BreakEngine {
     }
 
     if (_settings.isQuiet(now)) {
+      _postponedSince = null;
+      if (_isAway(now)) _rest(now, EnginePhase.quietHours);
       _setState(_state.copyWith(phase: EnginePhase.quietHours));
       return;
     }
-    if (_state.phase == EnginePhase.quietHours) {
-      _setState(_state.copyWith(phase: EnginePhase.focusing));
+    if (_isAway(now)) {
+      _rest(now, EnginePhase.resting);
       return;
     }
 
-    if (_isAway(now)) {
-      if (_state.phase == EnginePhase.focusing) _rest(now);
+    if (_state.phase == EnginePhase.quietHours) {
+      _setState(_state.copyWith(phase: EnginePhase.focusing));
       return;
     }
 
@@ -189,7 +227,12 @@ final class DefaultBreakEngine implements BreakEngine {
   Duration? _idleAt(DateTime now) {
     final sample = _lastSample;
     if (sample == null) return null;
-    return sample.idleFor + now.difference(sample.at);
+    final idle = sample.idleFor + now.difference(sample.at);
+    final actionAt = _lastActionAt;
+    if (actionAt == null) return idle;
+    // Sources measure asynchronously, so a sample may miss the latest action.
+    final sinceAction = now.difference(actionAt);
+    return idle < sinceAction ? idle : sinceAction;
   }
 
   bool _isAway(DateTime now) {
@@ -209,13 +252,15 @@ final class DefaultBreakEngine implements BreakEngine {
         _idleAt(now)! < _settings.restThreshold;
   }
 
-  void _rest(DateTime now) {
+  /// The user is away: the eyes rest and the interval starts over, also during
+  /// a user pause or quiet hours. Does nothing when repeated during the same rest.
+  void _rest(DateTime now, EnginePhase phase) {
     _flushStats();
     _postponedSince = null;
     if (_state.worked >= minWorkForRestRecord) {
       _addRecord(BreakOutcome.rested, '', now);
     }
-    _setState(_state.copyWith(phase: EnginePhase.resting, worked: Duration.zero));
+    _setState(_state.copyWith(phase: phase, worked: Duration.zero));
   }
 
   void _updateBreak(DateTime now) {
@@ -275,6 +320,7 @@ final class DefaultBreakEngine implements BreakEngine {
   void _pauseUntil(DateTime until) {
     final inBreak = _state.phase == EnginePhase.inBreak;
     _breakEndsAt = null;
+    _postponedSince = null;
     _setState(
       _state.copyWith(
         phase: EnginePhase.paused,
@@ -302,6 +348,7 @@ final class DefaultBreakEngine implements BreakEngine {
   void _startBreak(DateTime now) {
     final animation = _picker.pickBreakAnimation();
     final length = _settings.breakLength;
+    _lastStep = now;
     _breakEndsAt = now.add(length);
     _hideAt = null;
     _postponedSince = null;
@@ -325,13 +372,15 @@ final class DefaultBreakEngine implements BreakEngine {
   @override
   void startBreakNow() {
     if (_disposed || _state.phase == EnginePhase.inBreak) return;
-    _startBreak(_clock.now());
+    final now = _readClock();
+    _noteUserAction(now);
+    _startBreak(now);
   }
 
   @override
   void skipBreak() {
     if (_disposed || _state.phase != EnginePhase.inBreak) return;
-    _finishBreak(BreakOutcome.skipped, _clock.now(), showDone: false);
+    _finishBreak(BreakOutcome.skipped, _readClock(), showDone: false);
   }
 
   @override
@@ -340,7 +389,7 @@ final class DefaultBreakEngine implements BreakEngine {
     final left = _state.interval - by;
     _finishBreak(
       BreakOutcome.snoozed,
-      _clock.now(),
+      _readClock(),
       showDone: false,
       workedAfter: left.isNegative ? Duration.zero : left,
     );
@@ -349,7 +398,7 @@ final class DefaultBreakEngine implements BreakEngine {
   @override
   void pauseFor(Duration d) {
     if (_disposed) return;
-    _pauseUntil(_clock.now().add(d));
+    _pauseUntil(_readClock().add(d));
   }
 
   /// Pauses until the next 04:00. Called between midnight and 04:00, that is
@@ -357,7 +406,7 @@ final class DefaultBreakEngine implements BreakEngine {
   @override
   void pauseUntilTomorrow() {
     if (_disposed) return;
-    final now = _clock.now();
+    final now = _readClock();
     final dayOffset = now.hour < 4 ? 0 : 1;
     _pauseUntil(DateTime(now.year, now.month, now.day + dayOffset, 4));
   }
@@ -365,7 +414,9 @@ final class DefaultBreakEngine implements BreakEngine {
   @override
   void resume() {
     if (_disposed || _state.phase != EnginePhase.paused) return;
-    _endPause(_clock.now());
+    final now = _readClock();
+    _noteUserAction(now);
+    _endPause(now);
   }
 
   @override

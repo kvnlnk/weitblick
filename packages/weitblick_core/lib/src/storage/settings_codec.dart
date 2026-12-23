@@ -13,9 +13,15 @@ abstract final class SettingsCodec {
     'sound': s.sound,
     'theme': s.theme.name,
     'launchAtStartup': s.launchAtStartup,
+    'language': s.language.name,
+    'onboardingCompleted': s.onboardingCompleted,
   };
 
   /// Decodes [json]. Throws [FormatException] if it is malformed.
+  ///
+  /// `language` and `onboardingCompleted` were added later within version 1. A
+  /// file without `onboardingCompleted` comes from an existing install, which
+  /// must not see the welcome again.
   static WeitblickSettings decode(Map<String, Object?> json) => WeitblickSettings(
     interval: Duration(seconds: _int(json, 'intervalSeconds')),
     breakLength: Duration(seconds: _int(json, 'breakLengthSeconds')),
@@ -26,6 +32,9 @@ abstract final class SettingsCodec {
     sound: _bool(json, 'sound'),
     theme: ThemePreference.values.byName(_string(json, 'theme')),
     launchAtStartup: _bool(json, 'launchAtStartup'),
+    language: LanguagePreference.values.asNameMap()[json['language']] ?? LanguagePreference.system,
+    onboardingCompleted:
+        !json.containsKey('onboardingCompleted') || _bool(json, 'onboardingCompleted'),
   );
 
   static Map<String, Object?> _encodeWindow(TimeWindow w) => {

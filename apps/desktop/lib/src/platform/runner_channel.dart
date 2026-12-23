@@ -59,6 +59,9 @@ final class MethodChannelRunner implements RunnerPort {
   /// Windows: moves and resizes the visible popover or card to [bounds].
   Future<void> moveWindow(Rect bounds) => _channel.invokeMethod<void>('moveWindow', _rect(bounds));
 
+  /// Windows: changes the title without moving or focusing the window.
+  Future<void> setTitle(String title) => _channel.invokeMethod<void>('setTitle', {'title': title});
+
   /// Windows: hides the window.
   Future<void> hideWindow() => _channel.invokeMethod<void>('hideWindow');
 

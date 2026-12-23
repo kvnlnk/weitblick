@@ -34,7 +34,9 @@ void main() {
     });
 
     test('keeps autostart off when the user switched it off', () async {
-      final h = Harness(settings: const WeitblickSettings(launchAtStartup: false));
+      final h = Harness(
+        settings: const WeitblickSettings(onboardingCompleted: true, launchAtStartup: false),
+      );
       h.autostart.enabled = true;
       await h.start();
       expect(h.autostart.enabled, isFalse);
@@ -169,7 +171,7 @@ void main() {
     });
 
     test('stays silent with the sound off', () async {
-      final h = Harness(settings: const WeitblickSettings(sound: false));
+      final h = Harness(settings: const WeitblickSettings(onboardingCompleted: true, sound: false));
       await h.start();
       await h.work(interval);
       expect(h.window.visible, WindowMode.card);

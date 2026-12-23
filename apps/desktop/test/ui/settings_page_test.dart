@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:weitblick_core/weitblick_core.dart';
+import 'package:weitblick_desktop/src/l10n/app_localizations.dart';
+import 'package:weitblick_desktop/src/ui/language_picker.dart';
 import 'package:weitblick_desktop/src/ui/settings_page.dart';
 import 'package:weitblick_desktop_platform/weitblick_desktop_platform.dart';
 import 'package:weitblick_ui/weitblick_ui.dart';
@@ -31,6 +33,7 @@ void main() {
               diagnostics: const ActivityDiagnostics(
                 idleBackend: 'GNOME Mutter',
                 lockBackend: null,
+                fullscreenBackend: null,
               ),
               owlAssets: owl,
             ),
@@ -92,12 +95,19 @@ void main() {
     await pumpSettings(tester);
     // Lock detection is missing in this sample: say what that means.
     expect(find.text('Weitblick merkt nicht, wenn du den Bildschirm sperrst.'), findsOneWidget);
+    expect(
+      find.text(
+        'Weitblick erkennt hier nicht jede Vollbild-App. Erinnerungen können darüber erscheinen.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Leerlauf-Erkennung: GNOME Mutter'), findsNothing, reason: 'collapsed');
 
     await tester.tap(find.text('Technische Details'));
     await tester.pumpAndSettle();
     expect(find.text('Leerlauf-Erkennung: GNOME Mutter'), findsOneWidget);
     expect(find.text('Sperr-Erkennung: nicht verfügbar'), findsOneWidget);
+    expect(find.text('Vollbild-Erkennung: nicht verfügbar'), findsOneWidget);
   });
 
   testWidgets('the licenses link starts flush with the text above it', (tester) async {
@@ -123,6 +133,19 @@ void main() {
     await tester.tap(find.text('Dunkel'));
     await tester.pump();
     expect(saved.last.theme, ThemePreference.dark);
+  });
+
+  testWidgets('the language is picked under "Darstellung" and saved at once', (tester) async {
+    final saved = await pumpSettings(tester);
+    final l10n = AppLocalizations.of(tester.element(find.byType(SettingsPage)));
+    final card = find.ancestor(of: find.text('Darstellung'), matching: find.byType(Card));
+    final picker = find.descendant(of: card, matching: find.byType(LanguagePicker));
+    expect(picker, findsOneWidget);
+
+    await tester.tap(find.descendant(of: picker, matching: find.text(l10n.languageEnglish)));
+    await tester.pump();
+    expect(saved.single, const WeitblickSettings(language: LanguagePreference.en));
+    expect(tester.widget<LanguagePicker>(picker).value, LanguagePreference.en);
   });
 
   testWidgets('the interval slider saves whole minutes when released', (tester) async {

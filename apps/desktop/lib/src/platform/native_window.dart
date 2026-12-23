@@ -76,7 +76,7 @@ final class NativeWindowPort implements WindowPort {
   @override
   Future<PanelEdge> show(WindowMode mode, {required String title}) async {
     final w = _window;
-    final framed = mode == WindowMode.settings;
+    final framed = mode.framed;
     // Frame, window type and focus policy change reliably only while unmapped.
     if (mode != _mode) {
       if (w.isVisible) w.hide();
@@ -118,7 +118,7 @@ final class NativeWindowPort implements WindowPort {
 
   @override
   Future<void> fitContent(WindowMode mode, Size size) async {
-    if (mode == WindowMode.settings) return;
+    if (mode.framed) return;
     _fit.measured(mode, size);
     await _refit(mode, _maxRetries);
   }
@@ -162,10 +162,13 @@ final class NativeWindowPort implements WindowPort {
         return (placement.bounds, placement.edge);
       case WindowMode.card:
         return (WindowPlacement.card(size, work), _fallbackEdge);
-      case WindowMode.settings:
+      case WindowMode.settings || WindowMode.welcome:
         return (WindowPlacement.centered(size, work), _fallbackEdge);
     }
   }
+
+  @override
+  void updateTitle(String value) => _window.title = value;
 
   @override
   Future<void> hide() async {

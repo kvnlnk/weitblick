@@ -33,15 +33,24 @@ final class FakeLockProbe implements LockProbe {
   Future<bool?> isLocked() async => locked;
 }
 
-/// Fullscreen probe whose answer the test sets; `null` means "not available".
+/// Fullscreen probe whose answer the test sets; `null` means "cannot tell".
 final class FakeFullscreenProbe implements FullscreenProbe {
-  bool? fullscreen = false;
+  new(this.name, [this.fullscreen]);
 
   @override
-  String get name => 'fake-fullscreen';
+  final String name;
+  bool? fullscreen;
+  bool fails = false;
+  Completer<bool?>? hanging;
+  int calls = 0;
 
   @override
-  Future<bool?> isFullscreen() async => fullscreen;
+  Future<bool?> isFullscreen() async {
+    calls++;
+    if (fails) throw StateError('broken');
+    final pending = hanging;
+    return pending == null ? fullscreen : await pending.future;
+  }
 }
 
 void main() {
@@ -56,12 +65,12 @@ void main() {
   DesktopActivitySource source({
     List<IdleProbe>? idle,
     LockProbe? lock,
-    FullscreenProbe? fullscreen,
+    List<FullscreenProbe> fullscreen = const [],
   }) {
     final s = DesktopActivitySource(
       idleProbes: idle ?? [FakeIdleProbe('mutter', Duration.zero)],
       lockProbe: lock ?? FakeLockProbe(),
-      fullscreenProbe: fullscreen,
+      fullscreenProbes: fullscreen,
       clock: clock,
       ticker: clock,
     );
@@ -76,6 +85,23 @@ void main() {
       await pumpEventQueue();
     }
   }
+
+  test('a slow fullscreen reply does not make an older lock reading look fresh', () async {
+    final reply = Completer<bool?>();
+    final probe = FakeFullscreenProbe('slow')..hanging = reply;
+    final s = source(lock: FakeLockProbe(true), fullscreen: [probe]);
+    addTearDown(s.close);
+    final measuredAt = clock.now();
+    final started = s.start();
+    await pumpEventQueue();
+    expect(probe.calls, 1);
+    await advance(const Duration(seconds: 2));
+    reply.complete(false);
+    await started;
+    await pumpEventQueue();
+    expect(samples.single.state, ActivityState.locked);
+    expect(samples.single.at, measuredAt);
+  });
 
   test('emits a sample right after start and then every 5 seconds', () async {
     final probe = FakeIdleProbe('mutter', const Duration(seconds: 42));
@@ -132,28 +158,71 @@ void main() {
   });
 
   group('fullscreen', () {
-    test('a fullscreen app is reported with the sample', () async {
-      final probe = FakeFullscreenProbe()..fullscreen = true;
-      final s = source(fullscreen: probe);
+    test('samples follow the focused window', () async {
+      final probe = FakeFullscreenProbe('extension', true);
+      final s = source(fullscreen: [probe]);
       await s.start();
       await pumpEventQueue();
       expect(samples.single.fullscreenAppActive, isTrue);
+      expect(s.diagnostics().fullscreenBackend, 'extension');
 
       probe.fullscreen = false;
       await advance(const Duration(seconds: 5));
       expect(samples.last.fullscreenAppActive, isFalse);
     });
 
-    test('without a probe or an answer no app counts as fullscreen', () async {
-      final s = source(fullscreen: FakeFullscreenProbe()..fullscreen = null);
+    test('without an answer nothing is fullscreen', () async {
+      final s = source(fullscreen: [FakeFullscreenProbe('extension'), FakeFullscreenProbe('x11')]);
       await s.start();
       await pumpEventQueue();
       expect(samples.single.fullscreenAppActive, isFalse);
+      expect(s.diagnostics().fullscreenBackend, isNull);
+    });
 
-      samples.clear();
-      await source().start();
+    test('a negative answer of the first backend is final', () async {
+      final x11 = FakeFullscreenProbe('x11', true);
+      final s = source(fullscreen: [FakeFullscreenProbe('extension', false), x11]);
+      await s.start();
       await pumpEventQueue();
       expect(samples.single.fullscreenAppActive, isFalse);
+      expect(x11.calls, 0);
+    });
+
+    test('falls back and returns once the preferred backend answers again', () async {
+      final extension = FakeFullscreenProbe('extension')..fails = true;
+      final s = source(fullscreen: [extension, FakeFullscreenProbe('x11', true)]);
+      await s.start();
+      await pumpEventQueue();
+      expect(samples.single.fullscreenAppActive, isTrue);
+      expect(s.diagnostics().fullscreenBackend, 'x11');
+
+      extension
+        ..fails = false
+        ..fullscreen = false;
+      await advance(const Duration(seconds: 5));
+      expect(samples.last.fullscreenAppActive, isFalse);
+      expect(s.diagnostics().fullscreenBackend, 'extension');
+    });
+
+    test('a hanging backend is skipped and does not pile up queries', () async {
+      final extension = FakeFullscreenProbe('extension')..hanging = Completer();
+      final s = source(fullscreen: [extension, FakeFullscreenProbe('x11', true)]);
+      unawaited(s.start());
+      await advance(const Duration(seconds: 15));
+      expect(samples, hasLength(3));
+      expect(samples.every((e) => e.fullscreenAppActive), isTrue);
+      expect(extension.calls, 1);
+    });
+
+    test('a query still open at stop() yields no sample', () async {
+      final extension = FakeFullscreenProbe('extension')..hanging = Completer();
+      final s = source(fullscreen: [extension]);
+      final started = s.start();
+      await pumpEventQueue();
+      await s.stop();
+      extension.hanging!.complete(true);
+      await started;
+      expect(samples, isEmpty);
     });
   });
 

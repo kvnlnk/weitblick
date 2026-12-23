@@ -13,7 +13,12 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Test release packaging
+        run: |
+          packaging/gnome-extension/build_extension_test.sh
+          packaging/release_notes_test.sh
 
       - name: Install Linux build dependencies
         run: |
@@ -50,7 +55,14 @@ jobs:
   windows:
     runs-on: windows-2025
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # The runner image has no unzip, which flutter-action needs to unpack the SDK.
+      - name: Provide unzip
+        shell: pwsh
+        run: |
+          choco install unzip --version 6.0 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco failed with exit code $LASTEXITCODE" }
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:

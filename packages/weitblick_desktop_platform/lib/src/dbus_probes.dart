@@ -88,6 +88,32 @@ final class LogindLockProbe implements LockProbe {
   }
 }
 
+/// Fullscreen state from Weitblick's optional GNOME Shell extension
+/// (`packaging/gnome-extension`). GNOME tells apps nothing about native Wayland
+/// windows: `org.gnome.Shell.Introspect.GetWindows` is denied.
+final class GnomeFullscreenProbe implements FullscreenProbe {
+  /// Creates the probe on the session bus.
+  new(this._client);
+
+  final DBusClient _client;
+
+  @override
+  String get name => 'gnome-extension';
+
+  @override
+  Future<bool?> isFullscreen() async {
+    final reply = await _call(
+      _client,
+      destination: 'org.gnome.Shell',
+      path: '/de/weitblick/Fullscreen',
+      interface: 'de.weitblick.Fullscreen',
+      method: 'IsFullscreen',
+      signature: 'b',
+    );
+    return reply?.asBoolean();
+  }
+}
+
 /// Calls a method that returns a single value; `null` on any D-Bus error.
 Future<DBusValue?> _call(
   DBusClient client, {
@@ -108,5 +134,20 @@ Future<DBusValue?> _call(
     return response.values.single;
   } on Exception {
     return null;
+  }
+}
+
+/// Whether a desktop panel is listening for the StatusNotifierItem registered
+/// by nativeapi. A running session bus alone is not enough on GNOME.
+Future<bool> hasTrayWatcher({DBusClient? session}) async {
+  final bus = session ?? DBusClient.session();
+  try {
+    final names = await bus.listNames().timeout(const Duration(seconds: 1));
+    return names.contains('org.kde.StatusNotifierWatcher') ||
+        names.contains('com.canonical.StatusNotifierWatcher');
+  } on Exception {
+    return false;
+  } finally {
+    if (session == null) await bus.close();
   }
 }

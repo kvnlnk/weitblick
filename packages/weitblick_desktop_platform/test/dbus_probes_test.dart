@@ -57,6 +57,17 @@ void main() {
     await service.registerObject(object);
   }
 
+  test('a session bus alone cannot display the tray menu', () async {
+    expect(await hasTrayWatcher(session: client), isFalse);
+  });
+
+  for (final name in ['org.kde.StatusNotifierWatcher', 'com.canonical.StatusNotifierWatcher']) {
+    test('a running $name can receive the tray icon', () async {
+      await service.requestName(name);
+      expect(await hasTrayWatcher(session: client), isTrue);
+    });
+  }
+
   group('MutterIdleProbe', () {
     test('reads the idle time in milliseconds', () async {
       await provide(
@@ -126,6 +137,41 @@ void main() {
         ),
       );
       expect(await ScreenSaverIdleProbe(client).idleTime(), isNull);
+    });
+  });
+
+  group('GnomeFullscreenProbe', () {
+    Future<void> provideExtension(DBusValue reply) => provide(
+      'org.gnome.Shell',
+      _FakeObject(
+        '/de/weitblick/Fullscreen',
+        interface: 'de.weitblick.Fullscreen',
+        method: 'IsFullscreen',
+        reply: reply,
+      ),
+    );
+
+    for (final fullscreen in [true, false]) {
+      test('passes on the answer $fullscreen of the extension', () async {
+        await provideExtension(DBusBoolean(fullscreen));
+        final probe = GnomeFullscreenProbe(client);
+        expect(probe.name, 'gnome-extension');
+        expect(await probe.isFullscreen(), fullscreen);
+      });
+    }
+
+    test('is unavailable outside GNOME', () async {
+      expect(await GnomeFullscreenProbe(client).isFullscreen(), isNull);
+    });
+
+    test('is unavailable when the shell runs without the extension', () async {
+      await service.requestName('org.gnome.Shell');
+      expect(await GnomeFullscreenProbe(client).isFullscreen(), isNull);
+    });
+
+    test('is unavailable when the reply has the wrong type', () async {
+      await provideExtension(const DBusString('yes'));
+      expect(await GnomeFullscreenProbe(client).isFullscreen(), isNull);
     });
   });
 

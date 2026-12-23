@@ -144,9 +144,10 @@ void FlutterWindow::OnMethodCall(const MethodCall& call,
       result->Error("bad-arguments", "showWindow needs mode, title and a rect");
       return;
     }
-    ShowAs(*mode == "settings" ? Mode::kSettings
-           : *mode == "card"   ? Mode::kCard
-                               : Mode::kPopover,
+    // The welcome window has the frame and size of the settings.
+    ShowAs(*mode == "settings" || *mode == "welcome" ? Mode::kSettings
+           : *mode == "card"                         ? Mode::kCard
+                                                     : Mode::kPopover,
            Utf16(*title), *content);
     result->Success();
   } else if (method == "moveWindow") {
@@ -158,6 +159,14 @@ void FlutterWindow::OnMethodCall(const MethodCall& call,
     if (mode_ != Mode::kSettings) {
       Place(*content, nullptr, SWP_NOZORDER | SWP_NOACTIVATE);
     }
+    result->Success();
+  } else if (method == "setTitle") {
+    const auto* title = Argument<std::string>(arguments, "title");
+    if (title == nullptr) {
+      result->Error("bad-arguments", "setTitle needs a title");
+      return;
+    }
+    ::SetWindowTextW(GetHandle(), Utf16(*title).c_str());
     result->Success();
   } else if (method == "hideWindow") {
     Hide();

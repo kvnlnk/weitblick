@@ -40,7 +40,7 @@ final class WindowsWindowPort implements WindowPort {
     _bounds = bounds;
     // Both calls are sent at once, so a later show() cannot get in between.
     await Future.wait([
-      _runner.setInputRegion(mode == WindowMode.settings ? null : _inputRegion(mode, bounds, edge)),
+      _runner.setInputRegion(mode.framed ? null : _inputRegion(mode, bounds, edge)),
       _runner.showWindow(mode, title: title, bounds: bounds),
     ]);
     return edge;
@@ -48,7 +48,7 @@ final class WindowsWindowPort implements WindowPort {
 
   @override
   Future<void> fitContent(WindowMode mode, Size size) async {
-    if (mode == WindowMode.settings) return;
+    if (mode.framed) return;
     _fit.measured(mode, size);
     if (mode != _mode) return;
     final (bounds, edge) = _place(mode);
@@ -60,6 +60,9 @@ final class WindowsWindowPort implements WindowPort {
       if (moved) _runner.moveWindow(bounds),
     ]);
   }
+
+  @override
+  void updateTitle(String value) => unawaited(_runner.setTitle(value));
 
   @override
   Future<void> hide() async {
@@ -88,7 +91,7 @@ final class WindowsWindowPort implements WindowPort {
         return (placement.bounds, placement.edge);
       case WindowMode.card:
         return (WindowPlacement.card(size, work), _fallbackEdge);
-      case WindowMode.settings:
+      case WindowMode.settings || WindowMode.welcome:
         return (WindowPlacement.centered(size, work), _fallbackEdge);
     }
   }

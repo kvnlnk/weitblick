@@ -90,6 +90,8 @@ void main() {
       expect(s.sound, isTrue);
       expect(s.theme, ThemePreference.system);
       expect(s.launchAtStartup, isTrue);
+      expect(s.language, LanguagePreference.system);
+      expect(s.onboardingCompleted, isFalse);
     });
 
     test('clamped() forces durations into their ranges', () {
@@ -108,6 +110,40 @@ void main() {
       final c = s.copyWith(sound: false);
       expect(c.sound, isFalse);
       expect(c.copyWith(sound: true), s);
+    });
+
+    test('copyWith changes and keeps language and onboardingCompleted', () {
+      final c = const WeitblickSettings().copyWith(
+        language: LanguagePreference.en,
+        onboardingCompleted: true,
+      );
+      expect(c.language, LanguagePreference.en);
+      expect(c.onboardingCompleted, isTrue);
+
+      final unrelated = c.copyWith(sound: false);
+      expect(unrelated.language, LanguagePreference.en);
+      expect(unrelated.onboardingCompleted, isTrue);
+    });
+
+    test('clamped() keeps language and onboardingCompleted', () {
+      final s = const WeitblickSettings(
+        interval: Duration(minutes: 5),
+        language: LanguagePreference.de,
+        onboardingCompleted: true,
+      ).clamped();
+      expect(s.language, LanguagePreference.de);
+      expect(s.onboardingCompleted, isTrue);
+    });
+
+    test('value equality includes language and onboardingCompleted', () {
+      const defaults = WeitblickSettings();
+      const german = WeitblickSettings(language: LanguagePreference.de);
+      const onboarded = WeitblickSettings(onboardingCompleted: true);
+      expect(german, isNot(defaults));
+      expect(onboarded, isNot(defaults));
+      expect(defaults.copyWith(language: LanguagePreference.de), german);
+      expect(defaults.copyWith(language: LanguagePreference.de).hashCode, german.hashCode);
+      expect(defaults.copyWith(onboardingCompleted: true).hashCode, onboarded.hashCode);
     });
 
     test('value equality includes time windows', () {

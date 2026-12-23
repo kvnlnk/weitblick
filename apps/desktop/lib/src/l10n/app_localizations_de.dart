@@ -260,6 +260,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeDark => 'Dunkel';
 
   @override
+  String get settingLanguage => 'Sprache';
+
+  @override
+  String get languageSystem => 'Automatisch';
+
+  @override
+  String get languageGerman => 'Deutsch';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
   String get sectionPairing => 'Handy koppeln (optional)';
 
   @override
@@ -294,6 +306,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String aboutFullscreenBackend(String backend) {
+    return 'Vollbild-Erkennung: $backend';
+  }
+
+  @override
   String get aboutBackendNone => 'nicht verfügbar';
 
   @override
@@ -307,5 +324,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String get aboutLockMissing => 'Weitblick merkt nicht, wenn du den Bildschirm sperrst.';
 
   @override
+  String get aboutFullscreenMissing =>
+      'Weitblick erkennt hier nicht jede Vollbild-App. Erinnerungen können darüber erscheinen.';
+
+  @override
   String get aboutLicenses => 'Lizenzen anzeigen';
+
+  @override
+  String get welcomeTitle => 'Willkommen bei Weitblick';
+
+  @override
+  String get welcomeBody =>
+      'Alle 20 Minuten erinnert dich Weitblick daran, 20 Sekunden auf etwas zu schauen, das mindestens 6 Meter weg ist. So ruhen sich deine Augen aus.';
+
+  @override
+  String get welcomeTray =>
+      'Die Eule sitzt im Infobereich deiner Taskleiste. Wähle in ihrem Menü „Weitblick öffnen“.';
+
+  @override
+  String get welcomeSaveError =>
+      'Weitblick konnte deine Einstellungen nicht speichern. Prüfe die Schreibrechte und versuche es erneut.';
+
+  @override
+  String get welcomeNoTray =>
+      'Dein System zeigt kein Tray-Symbol an. Starte Weitblick einfach noch einmal, dann öffnet sich das Fenster.';
+
+  @override
+  String get welcomeTry => 'Pause ausprobieren';
+
+  @override
+  String get welcomeStart => 'Loslegen';
 }

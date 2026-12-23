@@ -1,5 +1,5 @@
 name: weitblick_desktop_platform
-description: Idle and lock detection for Weitblick on Linux and Windows.
+description: Idle, lock and fullscreen detection for Weitblick on Linux and Windows.
 publish_to: none
 resolution: workspace
 

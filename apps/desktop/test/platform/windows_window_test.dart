@@ -78,6 +78,23 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  test('the welcome window is framed like the settings', () async {
+    final window = port();
+    await window.show(WindowMode.welcome, title: 'Willkommen');
+    expect(calls.first.arguments, isNull);
+    expect(calls.last.arguments, containsPair('mode', 'welcome'));
+    expect(boundsOf(calls.last).center, work.center);
+
+    calls.clear();
+    await window.fitContent(WindowMode.welcome, const Size(10, 10));
+    expect(calls, isEmpty);
+
+    window.updateTitle('Welcome');
+    await pumpEventQueue();
+    expect(calls.single.method, 'setTitle');
+    expect(calls.single.arguments, {'title': 'Welcome'});
+  });
+
   test('a size measured while hidden does not show the window', () async {
     final window = port();
     await window.hide();

@@ -197,6 +197,14 @@
   "@themeLight": {"description": "Theme: light."},
   "themeDark": "Dunkel",
   "@themeDark": {"description": "Theme: dark."},
+  "settingLanguage": "Sprache",
+  "@settingLanguage": {"description": "Setting: language of the app."},
+  "languageSystem": "Automatisch",
+  "@languageSystem": {"description": "Language: follow the system."},
+  "languageGerman": "Deutsch",
+  "@languageGerman": {"description": "Language: German. Always in its own language."},
+  "languageEnglish": "English",
+  "@languageEnglish": {"description": "Language: English. Always in its own language."},
   "sectionPairing": "Handy koppeln (optional)",
   "@sectionPairing": {"description": "Settings section."},
   "pairingBody": "Gekoppelt zählt die Bildschirmzeit von PC und Handy zusammen. Weitblick funktioniert auch ohne.",
@@ -224,6 +232,11 @@
     "description": "Which lock backend is in use.",
     "placeholders": {"backend": {"type": "String", "example": "logind"}}
   },
+  "aboutFullscreenBackend": "Vollbild-Erkennung: {backend}",
+  "@aboutFullscreenBackend": {
+    "description": "Which fullscreen backend is in use.",
+    "placeholders": {"backend": {"type": "String", "example": "logind"}}
+  },
   "aboutBackendNone": "nicht verfügbar",
   "@aboutBackendNone": {"description": "No backend answers."},
   "aboutTechnicalDetails": "Technische Details",
@@ -232,6 +245,23 @@
   "@aboutIdleMissing": {"description": "Consequence when no idle backend answers."},
   "aboutLockMissing": "Weitblick merkt nicht, wenn du den Bildschirm sperrst.",
   "@aboutLockMissing": {"description": "Consequence when no lock backend answers."},
+  "aboutFullscreenMissing": "Weitblick erkennt hier nicht jede Vollbild-App. Erinnerungen können darüber erscheinen.",
+  "@aboutFullscreenMissing": {"description": "Consequence when no fullscreen backend answers."},
   "aboutLicenses": "Lizenzen anzeigen",
-  "@aboutLicenses": {"description": "Button: show licenses."}
+  "@aboutLicenses": {"description": "Button: show licenses."},
+
+  "welcomeTitle": "Willkommen bei Weitblick",
+  "@welcomeTitle": {"description": "Welcome window title on the first start."},
+  "welcomeBody": "Alle 20 Minuten erinnert dich Weitblick daran, 20 Sekunden auf etwas zu schauen, das mindestens 6 Meter weg ist. So ruhen sich deine Augen aus.",
+  "@welcomeBody": {"description": "Welcome: explains the 20-20-20 rule."},
+  "welcomeTray": "Die Eule sitzt im Infobereich deiner Taskleiste. Wähle in ihrem Menü „Weitblick öffnen“.",
+  "welcomeSaveError": "Weitblick konnte deine Einstellungen nicht speichern. Prüfe die Schreibrechte und versuche es erneut.",
+  "@welcomeSaveError": {"description": "First-run settings could not be written. The user can retry."},
+  "@welcomeTray": {"description": "Welcome: where to find the app when the system has a tray."},
+  "welcomeNoTray": "Dein System zeigt kein Tray-Symbol an. Starte Weitblick einfach noch einmal, dann öffnet sich das Fenster.",
+  "@welcomeNoTray": {"description": "Welcome: how to reopen the app when the system has no tray."},
+  "welcomeTry": "Pause ausprobieren",
+  "@welcomeTry": {"description": "Welcome button: start a first break."},
+  "welcomeStart": "Loslegen",
+  "@welcomeStart": {"description": "Welcome button: close the welcome and start counting."}
 }

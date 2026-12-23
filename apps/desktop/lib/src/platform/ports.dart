@@ -15,8 +15,14 @@ enum WindowMode {
   /// The break card (D3), frameless, always on top, never takes the focus.
   card,
 
+  /// First launch, before enabling reminders.
+  welcome,
+
   /// The settings (D4), a normal decorated window.
-  settings,
+  settings;
+
+  /// Uses a regular resizable window with a title bar.
+  bool get framed => this == settings || this == welcome;
 }
 
 /// Screen edge the popover is attached to (where the panel with the tray is).
@@ -78,9 +84,12 @@ abstract interface class TrayPort {
 abstract interface class WindowPort {
   /// Configures the window for [mode] and shows it at the right place.
   ///
-  /// [title] is the window title (only visible in [WindowMode.settings]).
+  /// [title] is the window title (only visible on framed windows).
   /// Returns the panel edge the popover was attached to.
   Future<PanelEdge> show(WindowMode mode, {required String title});
+
+  /// Changes the title without repositioning or focusing the window.
+  void updateTitle(String value);
 
   /// Hides the window.
   Future<void> hide();

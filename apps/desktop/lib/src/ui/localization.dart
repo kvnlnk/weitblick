@@ -11,6 +11,3 @@ const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [
   AppLocalizations.delegate,
   ...GlobalMaterialLocalizations.delegates,
 ];
-
-/// The only language so far.
-const Locale appLocale = Locale('de');
