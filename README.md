@@ -48,9 +48,6 @@ and German.
    you sign in. **Get started** saves your choices and starts the timer. **Try a break** saves the
    same choices and starts a real break right away. Closing the welcome window exits without saving.
 
-If the releases page does not list 0.1.0 yet, take the newest preview, `0.1.0-rc.2`, and use its
-file name in step 3. It works the same way, but cannot detect full-screen apps.
-
 ### Requirements
 
 - **glibc 2.38 or newer**, on x86_64 and aarch64 alike. `ldd --version` prints yours in the first
@@ -81,7 +78,7 @@ the interval starts over, also in full screen.
 
 On Wayland, GNOME does not tell apps about other windows, so Weitblick needs a small GNOME Shell
 extension (GNOME 45–50, tested on 50). It answers only yes or no, never which app or window it is.
-In an X11 session you do not need it. It needs Weitblick 0.1.0 or later; the previews do not use it.
+In an X11 session you do not need it. It needs Weitblick 0.1.0-rc.3 or later.
 
 1. Download `fullscreen@de.weitblick.shell-extension.zip` from the same release as the AppImage. The
    `sha256sum` command above checks it too.
@@ -117,9 +114,9 @@ off and on again in the settings.
 
 To update the GNOME extension, repeat its steps 1 to 3. It stays turned on.
 
-**Coming from a preview (`0.1.0-rc.1` or `0.1.0-rc.2`)?** Update the same way; you normally
+**Coming from a preview (`0.1.0-rc.1` to `0.1.0-rc.3`)?** Update the same way; you normally
 skip the welcome window. It appears once if the preview has not saved any settings or statistics yet.
-Keep the old AppImage until you are happy with the new one. To go back to `0.1.0-rc.2`, quit
+Keep the old AppImage until you are happy with the new one. To go back to the preview, quit
 Weitblick and put the old file in place again; both versions use the same settings and statistics.
 
 ## Remove
